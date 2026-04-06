@@ -31,8 +31,8 @@
 }
 
 .inputWrap {
-  flex: 1;
-  min-width: 200px;
+  flex: 1 1 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   border: 1px solid var(--ea-border-default);
@@ -54,10 +54,12 @@
 
 .input {
   flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
   padding: var(--ea-space-3) var(--ea-space-4);
-  min-height: 42px;
+  min-height: 44px;
+  font-size: 16px; /* prevent iOS zoom */
 }
 
 .input::placeholder {

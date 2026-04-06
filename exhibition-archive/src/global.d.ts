@@ -64,6 +64,7 @@ declare global {
       getStats: () => Promise<KmsStats>;
       readImageBase64: (filePath: string) => Promise<{ base64: string; mimeType: string; error: string | null }>;
       updateMaterialAiMarkdown: (id: string, aiMarkdown: string) => Promise<MaterialRecord | null>;
+      updateMaterialExtractedText: (id: string, text: string) => Promise<{ success: boolean }>;
       openFile: (filePath: string) => Promise<boolean | { ok: boolean; error?: string }>;
       indexPickedFiles: () => Promise<{ indexed: number; total: number }>;
       reindexFile?: (id: string) => Promise<MaterialRecord | null>;

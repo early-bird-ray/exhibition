@@ -48,18 +48,30 @@
   --ea-font-sans: "Pretendard", "Inter", "SUIT", system-ui, sans-serif;
   --ea-font-mono: ui-monospace, "Cascadia Code", "Consolas", monospace;
 
-  --ea-text-page-title: 700 28px/1.4 var(--ea-font-sans);
-  --ea-text-section-title: 700 22px/1.4 var(--ea-font-sans);
+  --ea-text-page-title: 700 24px/1.35 var(--ea-font-sans);
+  --ea-text-section-title: 700 20px/1.4 var(--ea-font-sans);
   --ea-text-section: var(--ea-text-section-title);
-  --ea-text-card-title: 600 18px/1.45 var(--ea-font-sans);
+  --ea-text-card-title: 600 17px/1.45 var(--ea-font-sans);
   --ea-text-body-1: 400 16px/1.6 var(--ea-font-sans);
-  --ea-text-body-2: 400 14px/1.55 var(--ea-font-sans);
-  --ea-text-label: 600 13px/1.4 var(--ea-font-sans);
-  --ea-text-caption: 500 12px/1.45 var(--ea-font-sans);
-  --ea-text-code: 400 12px/1.45 var(--ea-font-mono);
+  --ea-text-body-2: 400 15px/1.55 var(--ea-font-sans);
+  --ea-text-label: 600 14px/1.4 var(--ea-font-sans);
+  --ea-text-caption: 500 13px/1.45 var(--ea-font-sans);
+  --ea-text-code: 400 13px/1.45 var(--ea-font-mono);
 
   /* Layout */
   --ea-sidebar-width: 240px;
   --ea-detail-width: 400px;
   --ea-control-min-h: 44px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --ea-text-page-title: 700 28px/1.4 var(--ea-font-sans);
+    --ea-text-section-title: 700 22px/1.4 var(--ea-font-sans);
+    --ea-text-card-title: 600 18px/1.45 var(--ea-font-sans);
+    --ea-text-body-2: 400 14px/1.55 var(--ea-font-sans);
+    --ea-text-label: 600 13px/1.4 var(--ea-font-sans);
+    --ea-text-caption: 500 12px/1.45 var(--ea-font-sans);
+    --ea-text-code: 400 12px/1.45 var(--ea-font-mono);
+  }
 }

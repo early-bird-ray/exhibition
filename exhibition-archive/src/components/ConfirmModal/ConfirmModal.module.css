@@ -1,0 +1,144 @@
+/* ConfirmModal.module.css */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+  padding: var(--ea-space-4);
+  animation: fadeIn 0.15s ease-out;
+}
+
+.modal {
+  background: var(--ea-bg-panel);
+  border: 1px solid var(--ea-border-default);
+  border-radius: var(--ea-radius-panel);
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--ea-space-5) var(--ea-space-5) var(--ea-space-4);
+  gap: var(--ea-space-3);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  animation: slideUp 0.18s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ── 아이콘 ── */
+.iconWrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ea-bg-subtle);
+}
+
+.icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.danger .iconWrap,
+.warning .iconWrap {
+  background: rgba(239, 68, 68, 0.12);
+}
+
+/* ── 본문 ── */
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ea-space-2);
+  text-align: center;
+}
+
+.title {
+  font: var(--ea-text-heading);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ea-text-primary);
+  margin: 0;
+}
+
+.message {
+  font: var(--ea-text-body);
+  font-size: 13px;
+  color: var(--ea-text-secondary);
+  margin: 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── 액션 ── */
+.actions {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: var(--ea-space-2);
+  margin-top: var(--ea-space-2);
+}
+
+.cancelBtn {
+  min-width: 100px;
+  padding: var(--ea-space-2) var(--ea-space-4);
+  border: 1px solid var(--ea-border-default);
+  border-radius: var(--ea-radius-button);
+  background: var(--ea-bg-panel);
+  font: var(--ea-text-label);
+  font-size: 13px;
+  color: var(--ea-text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.cancelBtn:hover {
+  background: var(--ea-bg-subtle);
+}
+
+.confirmBtn {
+  min-width: 100px;
+  padding: var(--ea-space-2) var(--ea-space-4);
+  border: none;
+  border-radius: var(--ea-radius-button);
+  background: var(--ea-color-primary);
+  font: var(--ea-text-label);
+  font-size: 13px;
+  font-weight: 600;
+  color: white;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.confirmBtn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.confirmBtn:focus-visible {
+  outline: 2px solid var(--ea-color-primary);
+  outline-offset: 2px;
+}
+
+.danger .confirmBtn {
+  background: var(--ea-color-error, #ef4444);
+}
+
+.warning .confirmBtn {
+  background: var(--ea-color-warning, #f59e0b);
+}

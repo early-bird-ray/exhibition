@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiSettingsForm } from "./components/ApiSettingsForm/ApiSettingsForm";
+import { CameraCapture } from "./components/CameraCapture";
 import { AppShell } from "./components/AppShell/AppShell";
 import { EmptyState } from "./components/EmptyState/EmptyState";
 import { FilterChip } from "./components/FilterChip/FilterChip";
@@ -24,7 +25,6 @@ type MaterialRecord = NonNullable<Window["eaArchive"]> extends { getMaterials: (
   fileSize: number; fileModified: string; ocrDone: boolean; tags: string[];
   createdAt: string; updatedAt: string; relevanceScore?: number;
 };
-type ScanResult = Awaited<ReturnType<NonNullable<Window["eaArchive"]>["scanFolder"]>>;
 type IndexProgress = Parameters<Parameters<NonNullable<Window["eaArchive"]>["onIndexProgress"]>[0]>[0];
 type KmsStats = Awaited<ReturnType<NonNullable<Window["eaArchive"]>["getStats"]>> & {
   byEvent?: Array<{ event: string; count: number }>;
@@ -100,8 +100,8 @@ export default function App() {
 
   // === API 키 초기 로드 (자동 로드) ===
   useEffect(() => {
-    if (!window.eaArchive) return;
     (async () => {
+      if (!window.eaArchive) return;
       const keys: Record<LlmProvider, string> = { gemini: "", gpt: "", claude: "" };
       for (const p of ["gemini", "gpt", "claude"] as LlmProvider[]) {
         let key = (await window.eaArchive!.getApiKey(p)) ?? "";
@@ -139,6 +139,14 @@ export default function App() {
   const testConnection = useCallback(async (p: LlmProvider) => {
     const key = providerKeys[p];
     if (!key.trim()) return;
+
+    if (p === "claude") {
+      setProviderConnStates((prev) => ({
+        ...prev,
+        [p]: { state: "error", message: "브라우저에서는 Claude API를 직접 호출할 수 없습니다 (CORS)." },
+      }));
+      return;
+    }
 
     setProviderConnStates((prev) => ({ ...prev, [p]: { state: "testing" } }));
 
@@ -347,7 +355,7 @@ export default function App() {
     setShowSaveModal(true);
   }, [aiMarkdown]);
 
-  // === 원본 파일 열기 (Electron: 기본 앱 / 브라우저: blob 미리보기) ===
+  // === 원본 파일 열기 (블롭 미리보기) ===
   const handleOpenOriginal = useCallback(async (path?: string) => {
     const target = (path ?? selectedMaterial?.filePath)?.trim();
     const api = window.eaArchive;
@@ -373,28 +381,20 @@ export default function App() {
   }, [selectedMaterial]);
 
   // === 자료 관리 상태 ===
-  const [projectFolder, setProjectFolder] = useState<string>("");
   const [materials, setMaterials] = useState<MaterialRecord[]>([]);
-  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
-  const [isScanning, setIsScanning] = useState(false);
+  const [cameraStatus, setCameraStatus] = useState<string>("");
   const [isIndexing, setIsIndexing] = useState(false);
   const [indexProgress, setIndexProgress] = useState<IndexProgress | null>(null);
   const [stats, setStats] = useState<KmsStats | null>(null);
 
-  /** Electron·브라우저 어댑터 공통: `eaArchive` 브리지 존재 여부 (`!!eaArchive`만으로는 Electron 구분 불가) */
-  const hasArchiveBridge = !!window.eaArchive;
-
   // === 초기 로드 ===
   useEffect(() => {
-    if (!hasArchiveBridge) return;
-    window.eaArchive!.getProjectFolder().then(setProjectFolder);
     loadMaterials();
     loadStats();
-  }, [hasArchiveBridge]);
+  }, []);
 
   // === 인덱싱 진행 리스너 ===
   useEffect(() => {
-    if (!hasArchiveBridge) return;
     const unsubscribe = window.eaArchive!.onIndexProgress((data) => {
       setIndexProgress(data);
       if (data.done) {
@@ -404,7 +404,7 @@ export default function App() {
       }
     });
     return unsubscribe;
-  }, [hasArchiveBridge]);
+  }, []);
 
   const loadMaterials = useCallback(async () => {
     if (!window.eaArchive) return;
@@ -418,84 +418,6 @@ export default function App() {
     setStats(s);
   }, []);
 
-  // === 폴더 열기 (Electron: 탐색기 / 브라우저: 폴더 선택) ===
-  const handleOpenFolder = useCallback(async () => {
-    if (!window.eaArchive) return;
-    try {
-      const opened = await window.eaArchive.openProjectFolder();
-      const ok = isArchiveOpenOk(opened);
-      if (ok) {
-        const folder = await window.eaArchive.getProjectFolder();
-        setProjectFolder(folder);
-        loadMaterials();
-        loadStats();
-      } else {
-        const msg = archiveOpenErrorMessage(opened);
-        if (msg) window.alert(msg);
-      }
-    } catch (e) {
-      window.alert(e instanceof Error ? e.message : "폴더를 열 수 없습니다.");
-    }
-  }, [loadMaterials, loadStats]);
-
-  /** 경로 표시 줄 클릭 — Electron에서는 탐색기만 열고, 브라우저에서는 안내(피커로 루트가 바뀌지 않게) */
-  const handleProjectFolderPathClick = useCallback(async () => {
-    const api = window.eaArchive;
-    if (!api) return;
-    const electron = typeof window.eaPlatform !== "undefined";
-    if (electron) {
-      try {
-        const opened = await api.openProjectFolder();
-        if (!isArchiveOpenOk(opened)) {
-          const msg =
-            archiveOpenErrorMessage(opened) ?? "프로젝트 폴더를 탐색기에서 열 수 없습니다.";
-          window.alert(msg);
-        }
-      } catch (e) {
-        window.alert(e instanceof Error ? e.message : "폴더를 열 수 없습니다.");
-      }
-    } else {
-      window.alert(
-        "브라우저 모드에서는 이 경로를 시스템 탐색기에서 바로 열 수 없습니다. 원본 보기는 인덱싱할 때 선택한 폴더와 같은 이 탭에서만 동작합니다.",
-      );
-    }
-  }, []);
-
-  // === 파일 추가 ===
-  const handlePickFiles = useCallback(async () => {
-    if (!window.eaArchive?.indexPickedFiles) return;
-    setIsIndexing(true);
-    setIndexProgress(null);
-    try {
-      const result = await window.eaArchive.indexPickedFiles();
-      if (result.total > 0) {
-        loadMaterials();
-        loadStats();
-      }
-    } finally {
-      setIsIndexing(false);
-    }
-  }, [loadMaterials, loadStats]);
-
-  // === 폴더 스캔 ===
-  const handleScan = useCallback(async () => {
-    if (!window.eaArchive) return;
-    setIsScanning(true);
-    try {
-      const result = await window.eaArchive.scanFolder(projectFolder || undefined);
-      setScanResult(result);
-    } finally {
-      setIsScanning(false);
-    }
-  }, [projectFolder]);
-
-  // === 전체 인덱싱 ===
-  const handleIndexAll = useCallback(async () => {
-    if (!window.eaArchive) return;
-    setIsIndexing(true);
-    setIndexProgress(null);
-    await window.eaArchive.indexAllNew(projectFolder || undefined);
-  }, [projectFolder]);
 
   // === 자료 삭제 ===
   const handleDelete = useCallback(async (id: string) => {
@@ -626,73 +548,15 @@ export default function App() {
         <p className={styles.pageDesc}>프로젝트 폴더의 이미지·PDF를 스캔하고 인덱싱합니다.</p>
       </header>
 
-      {/* 폴더 관리 바 */}
-      <div className={styles.folderBar}>
-        <div className={styles.folderInfo}>
-          <span className={styles.folderLabel}>프로젝트 폴더</span>
-          <span
-            className={[styles.folderPath, styles.folderPathClickable].join(" ")}
-            role="button"
-            tabIndex={0}
-            title="클릭: Electron에서는 탐색기에서 폴더 열기"
-            onClick={() => void handleProjectFolderPathClick()}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                void handleProjectFolderPathClick();
-              }
-            }}
-          >
-            {projectFolder || "Desktop/전시자료"}
-          </span>
-        </div>
-        <div className={styles.folderActions}>
-          <button type="button" className={styles.actionBtn} onClick={handleOpenFolder} title="폴더 열기">
-            폴더 열기
-          </button>
-          <button
-            type="button"
-            className={styles.actionBtn}
-            onClick={handlePickFiles}
-            disabled={isScanning || isIndexing}
-            title="개별 파일 선택하여 OCR/인덱싱"
-          >
-            {isIndexing && !scanResult ? "처리 중..." : "파일 추가"}
-          </button>
-          <button
-            type="button"
-            className={styles.actionBtnPrimary}
-            onClick={handleScan}
-            disabled={isScanning || isIndexing}
-          >
-            {isScanning ? "스캔 중..." : "폴더 스캔"}
-          </button>
-        </div>
-      </div>
-
-      {/* 스캔 결과 */}
-      {scanResult && (
-        <div className={styles.scanResult}>
-          <div className={styles.scanStats}>
-            <span>전체 파일: <strong>{scanResult.totalCount}</strong></span>
-            <span>신규: <strong>{scanResult.newCount}</strong></span>
-            <span>기존: <strong>{scanResult.existingCount}</strong></span>
-          </div>
-          {scanResult.newCount > 0 && (
-            <button
-              type="button"
-              className={styles.actionBtnPrimary}
-              onClick={handleIndexAll}
-              disabled={isIndexing}
-            >
-              {isIndexing ? "인덱싱 중..." : `신규 ${scanResult.newCount}건 인덱싱`}
-            </button>
-          )}
-          {scanResult.newCount === 0 && (
-            <p className={styles.scanNote}>모든 파일이 이미 인덱싱되어 있습니다.</p>
-          )}
-        </div>
-      )}
+      {/* 카메라/파일 업로드 */}
+      <CameraCapture
+        onFilesAdded={() => {
+          void loadMaterials();
+          void loadStats();
+        }}
+        onProgress={(msg) => setCameraStatus(msg)}
+      />
+      {cameraStatus && <div className={styles.scanNote}>{cameraStatus}</div>}
 
       {/* 인덱싱 진행 */}
       {isIndexing && indexProgress && (

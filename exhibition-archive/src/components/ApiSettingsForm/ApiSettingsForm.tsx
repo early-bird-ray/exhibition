@@ -94,7 +94,9 @@ export function ApiSettingsForm({
     <div className={styles.container}>
       {/* 공급자 선택 탭 */}
       <div className={styles.providerTabs}>
-        {(Object.keys(PROVIDER_META) as LlmProvider[]).map((p) => {
+        {(Object.keys(PROVIDER_META) as LlmProvider[])
+          .filter((p) => p !== "claude")
+          .map((p) => {
           const meta = PROVIDER_META[p];
           const conn = providerConnectionStates[p];
           const hasKey = !!providerKeys[p];
@@ -202,8 +204,9 @@ export function ApiSettingsForm({
 
       {/* 안내 */}
       <p className={styles.note}>
-        💾 디폴트 API 키는 없습니다. 「연결 테스트」가 성공하면 해당 키만 로컬 DB(Electron) 또는 브라우저 저장소에
+        💾 디폴트 API 키는 없습니다. 「연결 테스트」가 성공하면 해당 키만 브라우저 로컬 저장소(IndexedDB)에
         저장되며, 앱을 다시 열어도 유지됩니다. 공급자를 바꿔도 다른 공급자 키는 그대로입니다.
+        ⚠️ Anthropic Claude는 브라우저 CORS 정책상 직접 호출할 수 없어 이 웹 앱에서는 제공되지 않습니다.
       </p>
     </div>
   );

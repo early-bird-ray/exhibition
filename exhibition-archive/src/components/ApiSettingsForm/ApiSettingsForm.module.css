@@ -19,6 +19,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-height: 44px;
   padding: 8px 12px;
   border: none;
   border-radius: calc(var(--ea-radius-panel) - 2px);
@@ -122,13 +123,29 @@
 
 .keyInput {
   flex: 1;
+  min-width: 0;
   min-height: var(--ea-control-min-h);
   padding: 0 var(--ea-space-3);
   border-radius: var(--ea-radius-input);
   border: 1px solid var(--ea-border-default);
   background: var(--ea-bg-input);
   font: var(--ea-text-body);
+  font-size: 16px;
   color: var(--ea-text-primary);
+}
+
+/* Mobile: stack key input + test button */
+@media (max-width: 767px) {
+  .keyInputRow {
+    flex-direction: column;
+  }
+  .card {
+    padding: var(--ea-space-4);
+  }
+  .providerTab {
+    padding: 8px 4px;
+    font-size: 12px;
+  }
 }
 
 .keyInput:focus {

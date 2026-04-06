@@ -53,8 +53,8 @@
 }
 
 .iconBtn {
-  min-height: 36px;
-  min-width: 36px;
+  min-height: 44px;
+  min-width: 44px;
   padding: var(--ea-space-2);
   border-radius: var(--ea-radius-button);
   border: 1px solid var(--ea-border-default);
@@ -67,11 +67,30 @@
   color: var(--ea-color-primary);
 }
 
-@media (max-width: 640px) {
+/* Mobile: stack content, full-width card feel */
+@media (max-width: 767px) {
   .row {
     grid-template-columns: 1fr;
+    padding: var(--ea-space-4);
+    border-radius: var(--ea-radius-card);
+    gap: var(--ea-space-2);
+  }
+  .title {
+    font-size: 16px;
+    white-space: normal;
   }
   .badges {
     justify-content: flex-start;
+  }
+  .actions {
+    justify-content: flex-end;
+    width: 100%;
+  }
+}
+
+@media (min-width: 768px) {
+  .iconBtn {
+    min-height: 36px;
+    min-width: 36px;
   }
 }

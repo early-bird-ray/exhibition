@@ -23,13 +23,7 @@ const OPTIONS: {
     searchLabel: "Vector",
     mode: "vector",
   },
-  {
-    id: "claude",
-    name: "Claude",
-    capabilities: "답변 + FTS 검색",
-    searchLabel: "FTS",
-    mode: "fts",
-  },
+  // Claude는 브라우저 CORS 제한으로 이 웹 앱에서 사용할 수 없어 비노출.
 ];
 
 export type ProviderSelectorProps = {

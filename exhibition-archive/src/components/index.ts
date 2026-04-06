@@ -1,3 +1,9 @@
+export { AlertModal } from "./AlertModal/AlertModal";
+export type { AlertModalProps, AlertVariant } from "./AlertModal/AlertModal";
+
+export { ConfirmModal } from "./ConfirmModal/ConfirmModal";
+export type { ConfirmModalProps, ConfirmVariant } from "./ConfirmModal/ConfirmModal";
+
 export { ApiSettingsForm } from "./ApiSettingsForm/ApiSettingsForm";
 export type { ApiSettingsFormProps, ConnectionState } from "./ApiSettingsForm/ApiSettingsForm";
 
