@@ -30,8 +30,13 @@ export async function extractImageText(
 /**
  * Extract text from a PDF file. Text layer first, OCR fallback.
  */
-export async function extractPdfText(file: File | Blob): Promise<string> {
-  return extractPdfTextImpl(file);
+export async function extractPdfText(
+  file: File | Blob,
+  onProgress?: (progress: number) => void,
+): Promise<string> {
+  return extractPdfTextImpl(file, (info) => {
+    if (onProgress) onProgress(info.current / info.total);
+  });
 }
 
 /**
@@ -43,7 +48,7 @@ export async function extractText(
   onProgress?: (progress: number) => void,
 ): Promise<{ text: string; ocrDone: boolean }> {
   if (isPdfFile(ext)) {
-    const text = await extractPdfText(file);
+    const text = await extractPdfText(file, onProgress);
     const hasRealText = !!text && !text.startsWith("[PDF]");
     return { text, ocrDone: hasRealText };
   }

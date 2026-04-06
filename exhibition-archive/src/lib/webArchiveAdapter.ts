@@ -447,9 +447,19 @@ async function llmRequest(options: {
   body?: any;
 }): Promise<{ ok: boolean; status: number; data: any; error: string | null }> {
   try {
-    const res = await fetch(options.url, {
+    // Anthropic API는 브라우저 직접 호출이 CORS로 막히므로 vite dev proxy로 우회
+    let finalUrl = options.url;
+    let finalHeaders = options.headers || {};
+    if (finalUrl.startsWith("https://api.anthropic.com")) {
+      finalUrl = finalUrl.replace("https://api.anthropic.com", "/anthropic");
+      finalHeaders = {
+        ...finalHeaders,
+        "anthropic-dangerous-direct-browser-access": "true",
+      };
+    }
+    const res = await fetch(finalUrl, {
       method: options.method || "POST",
-      headers: options.headers || {},
+      headers: finalHeaders,
       body:
         options.body == null
           ? undefined

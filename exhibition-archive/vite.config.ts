@@ -41,7 +41,7 @@ export default defineConfig({
       },
     }),
   ],
-  base: "./",
+  base: "/",
   server: {
     host: "127.0.0.1",
     port: 5173,
@@ -49,6 +49,14 @@ export default defineConfig({
     open: true,
     hmr: {
       overlay: false,
+    },
+    proxy: {
+      // Anthropic API CORS 우회 — /anthropic/v1/messages → https://api.anthropic.com/v1/messages
+      "/anthropic": {
+        target: "https://api.anthropic.com",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/anthropic/, ""),
+      },
     },
   },
   optimizeDeps: {

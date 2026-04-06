@@ -10,6 +10,7 @@ export type FolderDrawerProps = {
   onSelectFolder: (folderId: string | null) => void;
   onClose: () => void;
   onCreateFolder: () => void;
+  onOpenSettings: () => void;
 };
 
 export function FolderDrawer({
@@ -20,6 +21,7 @@ export function FolderDrawer({
   onSelectFolder,
   onClose,
   onCreateFolder,
+  onOpenSettings,
 }: FolderDrawerProps) {
   useEffect(() => {
     if (!open) return;
@@ -91,6 +93,20 @@ export function FolderDrawer({
 
         <button type="button" className={styles.addBtn} onClick={onCreateFolder}>
           + 새 보관함
+        </button>
+
+        <div className={styles.divider} />
+
+        <button
+          type="button"
+          className={styles.settingsBtn}
+          onClick={() => {
+            onClose();
+            onOpenSettings();
+          }}
+        >
+          <span>⚙️</span>
+          <span>설정</span>
         </button>
       </aside>
     </>

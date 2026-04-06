@@ -42,10 +42,15 @@ function fileLabel(file: Blob | File): string {
     : "blob.pdf";
 }
 
+export type PdfProgress = (info: { stage: "text" | "ocr"; current: number; total: number }) => void;
+
 /**
  * Extract text from a PDF. Prefers the text layer; if empty, falls back to OCR.
  */
-export async function extractPdfText(file: Blob | File): Promise<string> {
+export async function extractPdfText(
+  file: Blob | File,
+  onProgress?: PdfProgress,
+): Promise<string> {
   let doc: PDFDocumentProxy;
   try {
     doc = await loadDocument(file);
@@ -60,6 +65,7 @@ export async function extractPdfText(file: Blob | File): Promise<string> {
 
     for (let i = 1; i <= maxPages; i++) {
       try {
+        onProgress?.({ stage: "text", current: i, total: maxPages });
         const page = await doc.getPage(i);
         const content = await page.getTextContent();
         const text = content.items
@@ -81,7 +87,7 @@ export async function extractPdfText(file: Blob | File): Promise<string> {
     console.info(
       `[pdfExtractor] No text layer in ${fileLabel(file)}, falling back to OCR`,
     );
-    const ocrText = await ocrDocument(doc, 30);
+    const ocrText = await ocrDocument(doc, 15, onProgress);
     doc.destroy();
     return (
       ocrText ||
@@ -128,6 +134,7 @@ export async function extractPdfViaOcr(
 async function ocrDocument(
   doc: PDFDocumentProxy,
   maxPages: number,
+  onProgress?: PdfProgress,
 ): Promise<string> {
   const limit = Math.min(doc.numPages, Math.max(1, maxPages));
   const out: string[] = [];
@@ -135,8 +142,10 @@ async function ocrDocument(
   for (let i = 1; i <= limit; i++) {
     try {
       console.info(`[pdfExtractor] OCR rendering page ${i}/${limit}`);
+      onProgress?.({ stage: "ocr", current: i, total: limit });
       const page = await doc.getPage(i);
-      const viewport = page.getViewport({ scale: 2.0 });
+      // 1.5x scale — 속도/정확도 절충 (2.0보다 약 30% 빠름)
+      const viewport = page.getViewport({ scale: 1.5 });
       const canvas = document.createElement("canvas");
       canvas.width = viewport.width;
       canvas.height = viewport.height;

@@ -18,7 +18,6 @@ import { CameraCaptureModal } from "../../components/CameraCaptureModal/CameraCa
 import { ConfirmModal } from "../../components/ConfirmModal/ConfirmModal";
 import { CreateFolderModal } from "../../components/CreateFolderModal/CreateFolderModal";
 import { FolderDrawer } from "../../components/FolderDrawer/FolderDrawer";
-import { PickFolderModal } from "../../components/PickFolderModal/PickFolderModal";
 import { NoteDetailPage } from "../NoteDetailPage/NoteDetailPage";
 import { NotesSettingsPage } from "../NotesSettingsPage/NotesSettingsPage";
 import styles from "./NotesPage.module.css";
@@ -65,7 +64,7 @@ export function NotesPage() {
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showCreateFolder, setShowCreateFolder] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
-  const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
+  const [showAllFolders, setShowAllFolders] = useState(false);
   const [openedNoteId, setOpenedNoteId] = useState<string | null>(null);
   const [folderToDelete, setFolderToDelete] = useState<FolderRecord | null>(null);
   const [noteToDelete, setNoteToDelete] = useState<NoteRecord | null>(null);
@@ -127,14 +126,9 @@ export function NotesPage() {
 
   // ─── 보관함 생성 ───
   const handleCreateFolder = (name: string, color: string) => {
-    const f = createFolder(name, color);
+    createFolder(name, color);
     reload();
     setShowCreateFolder(false);
-    // 만약 파일이 대기 중이면 새 보관함에 자동 저장
-    if (pendingFiles) {
-      void processFilesIntoFolder(pendingFiles, f.id);
-      setPendingFiles(null);
-    }
   };
 
   // ─── 파일 처리 (선택한 보관함에 OCR 후 노트 생성) ───
@@ -147,7 +141,8 @@ export function NotesPage() {
 
         let dataUrl = "";
         try {
-          if (file.size <= 5 * 1024 * 1024) {
+          // 1MB 이하만 원본 저장 (시크릿/모바일에서 localStorage 한도 보호)
+          if (file.size <= 1 * 1024 * 1024) {
             dataUrl = await readFileAsDataUrl(file);
           }
         } catch {
@@ -183,34 +178,16 @@ export function NotesPage() {
     [reload],
   );
 
-  // ─── 파일 업로드 (개별 파일) ───
+  // ─── 파일 업로드 (개별 파일) — 보관함 지정 없이 가능 ───
   const handleUploadFile = () => {
-    if (folders.length === 0) {
-      setAlert({
-        title: "보관함이 필요해요",
-        message: "파일을 업로드하려면 먼저 보관함을 만들어 주세요.",
-        confirmLabel: "보관함 만들기",
-        onConfirm: () => {
-          setAlert(null);
-          setShowCreateFolder(true);
-        },
-      });
-      return;
-    }
-    if (!selectedFolderId) {
-      setAlert({
-        title: "보관함을 선택해 주세요",
-        message: "파일을 어느 보관함에 넣을지 먼저 선택해 주세요.",
-      });
-      return;
-    }
     fileInputRef.current?.click();
   };
 
   const handleFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    if (files.length === 0 || !selectedFolderId) return;
-    void processFilesIntoFolder(files, selectedFolderId);
+    if (files.length === 0) return;
+    // 현재 선택된 보관함이 있으면 그쪽으로, 없으면 미지정("")
+    void processFilesIntoFolder(files, selectedFolderId || "");
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -220,26 +197,31 @@ export function NotesPage() {
   };
 
   const handleDirSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []).filter((f) =>
-      isSupportedFile(f.name),
-    );
+    const allFiles = Array.from(e.target.files || []);
+    const files = allFiles.filter((f) => isSupportedFile(f.name));
+    if (dirInputRef.current) dirInputRef.current.value = "";
     if (files.length === 0) {
       setAlert({
         title: "처리 가능한 파일이 없어요",
         message: "선택한 폴더에 이미지나 PDF가 없습니다.",
       });
-      if (dirInputRef.current) dirInputRef.current.value = "";
       return;
     }
-    setPendingFiles(files);
-    if (dirInputRef.current) dirInputRef.current.value = "";
-    // 보관함 선택은 useEffect에서 처리됨 (pendingFiles → PickFolderModal 표시)
+    // OS 폴더 이름으로 새 보관함 자동 생성 후 그 안에 모두 저장
+    // webkitRelativePath: "내폴더이름/file.png" → 첫 세그먼트가 폴더명
+    const firstPath = (allFiles[0] as File & { webkitRelativePath?: string }).webkitRelativePath || "";
+    const dirName = firstPath.split("/")[0] || "새 보관함";
+    const newFolder = createFolder(dirName);
+    reload();
+    setSelectedFolderId(newFolder.id);
+    void processFilesIntoFolder(files, newFolder.id);
   };
 
   // ─── 카메라 촬영 결과 ───
   const handleCameraCapture = (file: File) => {
     setShowCamera(false);
-    setPendingFiles([file]);
+    // 현재 선택된 보관함 그대로 사용. 없으면 미지정.
+    void processFilesIntoFolder([file], selectedFolderId || "");
   };
 
   const handleDeleteFolder = () => {
@@ -355,7 +337,7 @@ export function NotesPage() {
           </div>
         ) : (
           <div className={styles.folderGrid}>
-            {folders.map((f) => {
+            {(showAllFolders ? folders : folders.slice(0, 6)).map((f) => {
               const selected = f.id === selectedFolderId;
               return (
                 <div
@@ -392,6 +374,19 @@ export function NotesPage() {
               <div className={styles.folderAddIcon}>+</div>
               <div className={styles.folderAddText}>보관함 추가</div>
             </div>
+          </div>
+        )}
+        {folders.length > 6 && (
+          <div className={styles.folderMoreWrap}>
+            <button
+              type="button"
+              className={styles.folderMoreBtn}
+              onClick={() => setShowAllFolders((v) => !v)}
+            >
+              {showAllFolders
+                ? "접기 ▲"
+                : `더보기 (${folders.length - 6}개) ▼`}
+            </button>
           </div>
         )}
       </section>
@@ -456,7 +451,7 @@ export function NotesPage() {
                   <div className={styles.fileMain}>
                     <div className={styles.fileName}>{n.title}</div>
                     <div className={styles.fileMeta}>
-                      <span>{folder?.name || "기타"}</span>
+                      <span>{folder?.name || "보관함 미지정"}</span>
                       {n.fileSize !== undefined && (
                         <>
                           <span>·</span>
@@ -468,24 +463,15 @@ export function NotesPage() {
                     </div>
                   </div>
                   <div className={styles.fileBadges}>
-                    {n.ocrDone ? (
+                    {n.fileName && (n.ocrDone ? (
                       <span className={[styles.badge, styles.badgeOk].join(" ")}>
                         ● OCR 완료
                       </span>
-                    ) : n.fileName ? (
+                    ) : (
                       <span className={[styles.badge, styles.badgeFail].join(" ")}>
                         ● OCR 실패
                       </span>
-                    ) : (
-                      <span className={[styles.badge, styles.badgeNote].join(" ")}>
-                        ● 노트
-                      </span>
-                    )}
-                    {n.markdown.trim() && (
-                      <span className={[styles.badge, styles.badgeOk].join(" ")}>
-                        ● 변환됨
-                      </span>
-                    )}
+                    ))}
                   </div>
                   <button
                     type="button"
@@ -498,7 +484,6 @@ export function NotesPage() {
                   >
                     ✕
                   </button>
-                  <div className={styles.fileChevron}>›</div>
                 </div>
               );
             })}
@@ -506,7 +491,7 @@ export function NotesPage() {
         )}
       </section>
 
-      {/* ── 우하단 플로팅 버튼들 (카메라 + 설정) ── */}
+      {/* ── 우하단 카메라 버튼 ── */}
       <div className={styles.fabGroup}>
         <button
           type="button"
@@ -516,15 +501,6 @@ export function NotesPage() {
           title="카메라"
         >
           📷
-        </button>
-        <button
-          type="button"
-          className={styles.fab}
-          onClick={() => setShowSettings(true)}
-          aria-label="설정"
-          title="설정"
-        >
-          ⚙️
         </button>
       </div>
 
@@ -540,6 +516,7 @@ export function NotesPage() {
           setDrawerOpen(false);
           setShowCreateFolder(true);
         }}
+        onOpenSettings={() => setShowSettings(true)}
       />
 
       {/* ── 모달들 ── */}
@@ -561,24 +538,6 @@ export function NotesPage() {
         <CameraCaptureModal
           onCapture={handleCameraCapture}
           onClose={() => setShowCamera(false)}
-        />
-      )}
-
-      {pendingFiles && pendingFiles.length > 0 && (
-        <PickFolderModal
-          title={
-            pendingFiles.length === 1
-              ? "어느 보관함에 저장할까요?"
-              : `어느 보관함에 저장할까요? (${pendingFiles.length}개 파일)`
-          }
-          folders={folders}
-          onPick={(folderId) => {
-            const files = pendingFiles;
-            setPendingFiles(null);
-            void processFilesIntoFolder(files, folderId);
-          }}
-          onRequestNewFolder={() => setShowCreateFolder(true)}
-          onClose={() => setPendingFiles(null)}
         />
       )}
 

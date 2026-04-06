@@ -78,7 +78,26 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 function writeJson<T>(key: string, value: T): void {
-  localStorage.setItem(key, JSON.stringify(value));
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) {
+    // QuotaExceededError 등 — 이미지 dataUrl 같은 큰 필드를 떨궈내고 재시도
+    if (key === NOTES_KEY && Array.isArray(value)) {
+      const trimmed = (value as unknown as NoteRecord[]).map((n) => ({
+        ...n,
+        originalDataUrl: undefined,
+      }));
+      try {
+        localStorage.setItem(key, JSON.stringify(trimmed));
+        console.warn("[notesStore] 저장 공간 부족으로 원본 이미지 데이터를 떨궈냈습니다.");
+        return;
+      } catch (err2) {
+        console.error("[notesStore] 저장 실패:", err2);
+        throw err2;
+      }
+    }
+    throw err;
+  }
 }
 
 // ─── Folders ───────────────────────────────────────────────

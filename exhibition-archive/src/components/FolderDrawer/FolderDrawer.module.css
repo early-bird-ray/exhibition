@@ -146,3 +146,23 @@
   background: var(--ea-bg-subtle);
   border-color: var(--ea-color-primary);
 }
+
+.settingsBtn {
+  margin-top: var(--ea-space-2);
+  padding: var(--ea-space-3);
+  border: none;
+  border-radius: var(--ea-radius-button);
+  background: transparent;
+  color: var(--ea-text-secondary);
+  font: var(--ea-text-label);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ea-space-2);
+}
+
+.settingsBtn:hover {
+  background: var(--ea-bg-subtle);
+}

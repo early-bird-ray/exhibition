@@ -188,11 +188,13 @@ async function refineWithGemini(options: RefineOptions): Promise<RefineResult> {
   return { markdown: content.trim(), success: true };
 }
 
-/** Anthropic Claude (via proxy or direct) */
+/** Anthropic Claude (via electron IPC, vite dev proxy, or direct) */
 async function refineWithClaude(options: RefineOptions): Promise<RefineResult> {
-  const url = "https://api.anthropic.com/v1/messages";
+  const directUrl = "https://api.anthropic.com/v1/messages";
+  // 브라우저에서는 vite dev proxy 경유 (CORS 회피)
+  const browserUrl = "/anthropic/v1/messages";
   const body = {
-    model: options.model || "claude-sonnet-4-20250514",
+    model: options.model || "claude-3-5-haiku-20241022",
     max_tokens: 4096,
     system: SYSTEM_PROMPT,
     messages: [
@@ -202,7 +204,7 @@ async function refineWithClaude(options: RefineOptions): Promise<RefineResult> {
 
   if (window.eaArchive?.llmRequest) {
     const res = await window.eaArchive.llmRequest({
-      url,
+      url: directUrl,
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -217,13 +219,12 @@ async function refineWithClaude(options: RefineOptions): Promise<RefineResult> {
     return { markdown: res.data.content?.[0]?.text?.trim() || "", success: true };
   }
 
-  const res = await fetch(url, {
+  const res = await fetch(browserUrl, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "x-api-key": options.apiKey,
       "anthropic-version": "2023-06-01",
-      "anthropic-dangerous-direct-browser-access": "true",
     },
     body: JSON.stringify(body),
   });
