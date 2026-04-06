@@ -805,24 +805,9 @@ export default function App() {
     />
   ) : null;
 
-  // 노트 페이지는 자체 풀스크린 레이아웃 사용 (햄버거 메뉴 + 헤더 검색)
+  // 노트 페이지는 자체 풀스크린 레이아웃 사용
   if (page === "notes") {
-    return (
-      <>
-        <NotesPage />
-        {/* 다른 페이지로 빠져나가는 미니 nav */}
-        <div className={styles.notesMiniNav}>
-          <button
-            type="button"
-            className={styles.notesMiniNavBtn}
-            onClick={() => setPage("settings")}
-            title="설정"
-          >
-            ⚙️
-          </button>
-        </div>
-      </>
-    );
+    return <NotesPage />;
   }
 
   return (

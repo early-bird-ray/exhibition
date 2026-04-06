@@ -26,11 +26,14 @@ const DEFAULT_MODELS: Record<LlmProvider, string> = {
   claude: "claude-sonnet-4-20250514",
 };
 
-/** 설정 페이지에서 저장한 provider/key 읽기 (localStorage) */
+/** 설정 페이지에서 저장한 provider/key 읽기 (localStorage) — Claude 전용 */
 function loadProviderKey(): { provider: LlmProvider; apiKey: string } {
-  const provider = (localStorage.getItem("ea-archive:provider") as LlmProvider) || "gemini";
-  const apiKey = localStorage.getItem(`ea-archive:apiKey:${provider}`) || "";
-  return { provider, apiKey };
+  const apiKey = localStorage.getItem("ea-archive:apiKey:claude") || "";
+  return { provider: "claude", apiKey };
+}
+
+function hasApiKey(): boolean {
+  return !!localStorage.getItem("ea-archive:apiKey:claude");
 }
 
 function formatDateTime(iso: string): string {
@@ -297,7 +300,7 @@ export function NoteDetailPage({
             <dd>{title || "제목 없음"}</dd>
             {folder && (
               <>
-                <dt>폴더</dt>
+                <dt>보관함</dt>
                 <dd>
                   <span
                     className={styles.folderDot}
@@ -367,13 +370,11 @@ export function NoteDetailPage({
           </div>
           <textarea
             className={styles.editor}
-            placeholder="OCR로 추출된 내용이 여기에 표시됩니다.
-
-자유롭게 수정하거나 마크다운 문법으로 정리할 수 있어요:
-# 큰 제목
-## 작은 제목
-- 목록
-**굵게**"
+            placeholder={
+              hasApiKey()
+                ? "AI로 정리한 내용이 여기에 표시됩니다.\n\n위의 'AI로 다시 정리' 버튼을 누르거나 직접 입력해 주세요."
+                : "API키를 연결해주세요. 설정에서 연결 가능합니다."
+            }
             value={markdown}
             onChange={(e) => setMarkdown(e.target.value)}
           />

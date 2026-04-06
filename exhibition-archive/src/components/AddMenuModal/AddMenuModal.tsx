@@ -2,12 +2,12 @@ import { useEffect } from "react";
 import styles from "./AddMenuModal.module.css";
 
 export type AddMenuModalProps = {
-  onAddFolder: () => void;
-  onAddFile: () => void;
+  onUploadFolder: () => void;
+  onUploadFile: () => void;
   onClose: () => void;
 };
 
-export function AddMenuModal({ onAddFolder, onAddFile, onClose }: AddMenuModalProps) {
+export function AddMenuModal({ onUploadFolder, onUploadFile, onClose }: AddMenuModalProps) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -27,16 +27,16 @@ export function AddMenuModal({ onAddFolder, onAddFile, onClose }: AddMenuModalPr
         </div>
 
         <div className={styles.options}>
-          <button type="button" className={styles.option} onClick={onAddFolder}>
+          <button type="button" className={styles.option} onClick={onUploadFolder}>
             <div className={styles.optionIcon}>📁</div>
-            <div className={styles.optionLabel}>폴더 추가</div>
-            <div className={styles.optionDesc}>새 행사·이벤트 폴더 만들기</div>
+            <div className={styles.optionLabel}>폴더 업로드</div>
+            <div className={styles.optionDesc}>내 기기의 폴더 안 파일을 한 번에 가져오기</div>
           </button>
 
-          <button type="button" className={styles.option} onClick={onAddFile}>
+          <button type="button" className={styles.option} onClick={onUploadFile}>
             <div className={styles.optionIcon}>📄</div>
-            <div className={styles.optionLabel}>파일 추가</div>
-            <div className={styles.optionDesc}>이미지·PDF에서 자료 가져오기</div>
+            <div className={styles.optionLabel}>파일 업로드</div>
+            <div className={styles.optionDesc}>이미지·PDF 파일을 선택해서 가져오기</div>
           </button>
         </div>
       </div>

@@ -35,9 +35,9 @@ export function FolderDrawer({
   return (
     <>
       <div className={styles.backdrop} onClick={onClose} />
-      <aside className={styles.drawer} role="dialog" aria-label="폴더 목록">
+      <aside className={styles.drawer} role="dialog" aria-label="아카이브 목록">
         <div className={styles.header}>
-          <h2 className={styles.title}>📁 폴더</h2>
+          <h2 className={styles.title}>📁 아카이브</h2>
           <button className={styles.closeBtn} onClick={onClose} aria-label="닫기">
             ✕
           </button>
@@ -64,7 +64,7 @@ export function FolderDrawer({
 
         <div className={styles.list}>
           {folders.length === 0 ? (
-            <p className={styles.emptyText}>폴더가 없어요</p>
+            <p className={styles.emptyText}>보관함이 없어요</p>
           ) : (
             folders.map((f) => {
               const selected = f.id === selectedFolderId;
@@ -90,7 +90,7 @@ export function FolderDrawer({
         </div>
 
         <button type="button" className={styles.addBtn} onClick={onCreateFolder}>
-          + 새 폴더
+          + 새 보관함
         </button>
       </aside>
     </>

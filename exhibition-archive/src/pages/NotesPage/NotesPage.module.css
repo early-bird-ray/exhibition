@@ -322,7 +322,7 @@
   background: var(--ea-bg-panel);
   border: 1px solid var(--ea-border-default);
   border-radius: var(--ea-radius-card);
-  padding: var(--ea-space-4) var(--ea-space-4) var(--ea-space-4) calc(var(--ea-space-4) + 6px);
+  padding: var(--ea-space-4);
   cursor: pointer;
   transition: all 0.15s;
   overflow: hidden;
@@ -332,14 +332,6 @@
   border-color: var(--ea-border-strong);
   transform: translateY(-1px);
   box-shadow: var(--ea-shadow-panel);
-}
-
-.fileAccent {
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: 4px;
 }
 
 .fileMain {
@@ -535,6 +527,38 @@
 .noteDeleteBtn:hover {
   background: var(--ea-color-error);
   color: white;
+}
+
+/* ── 우하단 플로팅 버튼 ── */
+.fabGroup {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-2);
+}
+
+.fab {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--ea-border-default);
+  border-radius: 50%;
+  background: var(--ea-bg-panel);
+  font-size: 22px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fab:hover {
+  transform: translateY(-2px);
+  border-color: var(--ea-color-primary);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.25);
 }
 
 /* ── 빈 상태 (노트 0) ── */

@@ -28,14 +28,14 @@ export function CreateFolderModal({ onCreate, onClose }: CreateFolderModalProps)
     <div className={styles.overlay} role="dialog" aria-modal="true" onClick={onClose}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.header}>
-          <h2 className={styles.title}>새 폴더 만들기</h2>
+          <h2 className={styles.title}>새 보관함 만들기</h2>
           <button className={styles.closeBtn} onClick={onClose} aria-label="닫기">
             ✕
           </button>
         </div>
 
         <div className={styles.body}>
-          <label className={styles.label}>폴더 이름</label>
+          <label className={styles.label}>보관함 이름</label>
           <input
             type="text"
             className={styles.input}

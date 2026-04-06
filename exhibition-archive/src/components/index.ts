@@ -1,8 +1,14 @@
 export { AddMenuModal } from "./AddMenuModal/AddMenuModal";
 export type { AddMenuModalProps } from "./AddMenuModal/AddMenuModal";
 
+export { CameraCaptureModal } from "./CameraCaptureModal/CameraCaptureModal";
+export type { CameraCaptureModalProps } from "./CameraCaptureModal/CameraCaptureModal";
+
 export { OriginalPreviewModal } from "./OriginalPreviewModal/OriginalPreviewModal";
 export type { OriginalPreviewModalProps } from "./OriginalPreviewModal/OriginalPreviewModal";
+
+export { PickFolderModal } from "./PickFolderModal/PickFolderModal";
+export type { PickFolderModalProps } from "./PickFolderModal/PickFolderModal";
 
 export { AlertModal } from "./AlertModal/AlertModal";
 export type { AlertModalProps, AlertVariant } from "./AlertModal/AlertModal";

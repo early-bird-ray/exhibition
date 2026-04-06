@@ -14,10 +14,13 @@ import {
 import { extractText } from "../../lib/webTextExtractor";
 import { AddMenuModal } from "../../components/AddMenuModal/AddMenuModal";
 import { AlertModal } from "../../components/AlertModal/AlertModal";
+import { CameraCaptureModal } from "../../components/CameraCaptureModal/CameraCaptureModal";
 import { ConfirmModal } from "../../components/ConfirmModal/ConfirmModal";
 import { CreateFolderModal } from "../../components/CreateFolderModal/CreateFolderModal";
 import { FolderDrawer } from "../../components/FolderDrawer/FolderDrawer";
+import { PickFolderModal } from "../../components/PickFolderModal/PickFolderModal";
 import { NoteDetailPage } from "../NoteDetailPage/NoteDetailPage";
+import { NotesSettingsPage } from "../NotesSettingsPage/NotesSettingsPage";
 import styles from "./NotesPage.module.css";
 
 type SortKey = "updated" | "title";
@@ -32,6 +35,23 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+const SUPPORTED_EXTS = new Set([
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".bmp",
+  ".tif",
+  ".tiff",
+  ".webp",
+  ".pdf",
+]);
+
+function isSupportedFile(name: string): boolean {
+  const dot = name.lastIndexOf(".");
+  if (dot === -1) return false;
+  return SUPPORTED_EXTS.has(name.slice(dot).toLowerCase());
+}
+
 export function NotesPage() {
   const [folders, setFolders] = useState<FolderRecord[]>([]);
   const [notes, setNotes] = useState<NoteRecord[]>([]);
@@ -41,8 +61,11 @@ export function NotesPage() {
   const [sortDir, setSortDir] = useState<SortDir>("desc");
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [showCreateFolder, setShowCreateFolder] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
+  const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
   const [openedNoteId, setOpenedNoteId] = useState<string | null>(null);
   const [folderToDelete, setFolderToDelete] = useState<FolderRecord | null>(null);
   const [noteToDelete, setNoteToDelete] = useState<NoteRecord | null>(null);
@@ -53,9 +76,9 @@ export function NotesPage() {
     confirmLabel?: string;
   } | null>(null);
 
-  // 파일 처리 진행 상태
   const [processing, setProcessing] = useState<{ name: string; progress: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dirInputRef = useRef<HTMLInputElement>(null);
 
   const reload = useCallback(() => {
     setFolders(getFolders());
@@ -102,20 +125,71 @@ export function NotesPage() {
     ? folders.find((f) => f.id === selectedFolderId) || null
     : null;
 
-  // ─── 폴더 생성 ───
+  // ─── 보관함 생성 ───
   const handleCreateFolder = (name: string, color: string) => {
-    createFolder(name, color);
+    const f = createFolder(name, color);
     reload();
     setShowCreateFolder(false);
+    // 만약 파일이 대기 중이면 새 보관함에 자동 저장
+    if (pendingFiles) {
+      void processFilesIntoFolder(pendingFiles, f.id);
+      setPendingFiles(null);
+    }
   };
 
-  // ─── 파일 추가 (로컬 파일 선택 → OCR/PDF → 노트 생성) ───
-  const handleAddFileClick = () => {
+  // ─── 파일 처리 (선택한 보관함에 OCR 후 노트 생성) ───
+  const processFilesIntoFolder = useCallback(
+    async (files: File[], folderId: string) => {
+      for (const file of files) {
+        if (!isSupportedFile(file.name)) continue;
+        const ext = "." + (file.name.split(".").pop() || "").toLowerCase();
+        setProcessing({ name: file.name, progress: 0 });
+
+        let dataUrl = "";
+        try {
+          if (file.size <= 5 * 1024 * 1024) {
+            dataUrl = await readFileAsDataUrl(file);
+          }
+        } catch {
+          /* noop */
+        }
+
+        let extractedText = "";
+        let ocrDone = false;
+        try {
+          const result = await extractText(file, ext, (p) =>
+            setProcessing({ name: file.name, progress: Math.round(p * 100) }),
+          );
+          extractedText = result.text;
+          ocrDone = result.ocrDone;
+        } catch (err) {
+          console.error("[NotesPage] 추출 실패:", err);
+        }
+
+        createNote(folderId, file.name, {
+          rawText: extractedText,
+          markdown: "", // 변환내용은 비워 둠 — 사용자가 AI 정리 또는 직접 입력
+          fileName: file.name,
+          fileSize: file.size,
+          mimeType: file.type,
+          ocrDone,
+          originalDataUrl: dataUrl || undefined,
+        });
+      }
+
+      setProcessing(null);
+      reload();
+    },
+    [reload],
+  );
+
+  // ─── 파일 업로드 (개별 파일) ───
+  const handleUploadFile = () => {
     if (folders.length === 0) {
       setAlert({
-        title: "폴더가 필요해요",
-        message: "파일을 추가하려면 먼저 폴더(행사)를 만들어 주세요.",
-        confirmLabel: "폴더 만들기",
+        title: "보관함이 필요해요",
+        message: "파일을 업로드하려면 먼저 보관함을 만들어 주세요.",
+        confirmLabel: "보관함 만들기",
         onConfirm: () => {
           setAlert(null);
           setShowCreateFolder(true);
@@ -125,58 +199,47 @@ export function NotesPage() {
     }
     if (!selectedFolderId) {
       setAlert({
-        title: "폴더를 선택해 주세요",
-        message: "파일을 어느 폴더에 넣을지 먼저 선택해 주세요. 좌측 메뉴(☰) 또는 위의 폴더 카드를 클릭하세요.",
+        title: "보관함을 선택해 주세요",
+        message: "파일을 어느 보관함에 넣을지 먼저 선택해 주세요.",
       });
       return;
     }
     fileInputRef.current?.click();
   };
 
-  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0 || !selectedFolderId) return;
-
-    for (const file of files) {
-      const ext = "." + (file.name.split(".").pop() || "").toLowerCase();
-      setProcessing({ name: file.name, progress: 0 });
-
-      let dataUrl = "";
-      try {
-        // 5MB 미만만 원본 저장 (localStorage 한계)
-        if (file.size <= 5 * 1024 * 1024) {
-          dataUrl = await readFileAsDataUrl(file);
-        }
-      } catch (err) {
-        console.warn("[NotesPage] dataUrl 생성 실패:", err);
-      }
-
-      let extractedText = "";
-      let ocrDone = false;
-      try {
-        const result = await extractText(file, ext, (p) =>
-          setProcessing({ name: file.name, progress: Math.round(p * 100) }),
-        );
-        extractedText = result.text;
-        ocrDone = result.ocrDone;
-      } catch (err) {
-        console.error("[NotesPage] 텍스트 추출 실패:", err);
-      }
-
-      createNote(selectedFolderId, file.name, {
-        rawText: extractedText,
-        markdown: extractedText, // 초기엔 원본을 그대로 변환내용에 둠 (사용자가 AI 정리 가능)
-        fileName: file.name,
-        fileSize: file.size,
-        mimeType: file.type,
-        ocrDone,
-        originalDataUrl: dataUrl || undefined,
-      });
-    }
-
-    setProcessing(null);
+    void processFilesIntoFolder(files, selectedFolderId);
     if (fileInputRef.current) fileInputRef.current.value = "";
-    reload();
+  };
+
+  // ─── 폴더 업로드 (OS 폴더 통째로) ───
+  const handleUploadDir = () => {
+    dirInputRef.current?.click();
+  };
+
+  const handleDirSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).filter((f) =>
+      isSupportedFile(f.name),
+    );
+    if (files.length === 0) {
+      setAlert({
+        title: "처리 가능한 파일이 없어요",
+        message: "선택한 폴더에 이미지나 PDF가 없습니다.",
+      });
+      if (dirInputRef.current) dirInputRef.current.value = "";
+      return;
+    }
+    setPendingFiles(files);
+    if (dirInputRef.current) dirInputRef.current.value = "";
+    // 보관함 선택은 useEffect에서 처리됨 (pendingFiles → PickFolderModal 표시)
+  };
+
+  // ─── 카메라 촬영 결과 ───
+  const handleCameraCapture = (file: File) => {
+    setShowCamera(false);
+    setPendingFiles([file]);
   };
 
   const handleDeleteFolder = () => {
@@ -194,7 +257,12 @@ export function NotesPage() {
     reload();
   };
 
-  // ─── 노트 상세 페이지 진입 ───
+  // ─── 설정 페이지 ───
+  if (showSettings) {
+    return <NotesSettingsPage onClose={() => setShowSettings(false)} />;
+  }
+
+  // ─── 노트 상세 페이지 ───
   if (openedNoteId) {
     return (
       <NoteDetailPage
@@ -220,7 +288,7 @@ export function NotesPage() {
           type="button"
           className={styles.iconBtn}
           onClick={() => setDrawerOpen(true)}
-          aria-label="폴더 메뉴 열기"
+          aria-label="아카이브 메뉴 열기"
         >
           ☰
         </button>
@@ -249,7 +317,7 @@ export function NotesPage() {
         </button>
       </header>
 
-      {/* 숨겨진 파일 input */}
+      {/* 숨겨진 input */}
       <input
         ref={fileInputRef}
         type="file"
@@ -258,21 +326,31 @@ export function NotesPage() {
         style={{ display: "none" }}
         onChange={handleFileSelected}
       />
+      <input
+        ref={dirInputRef}
+        type="file"
+        // @ts-expect-error — non-standard but widely supported
+        webkitdirectory=""
+        directory=""
+        multiple
+        style={{ display: "none" }}
+        onChange={handleDirSelected}
+      />
 
-      {/* ── 폴더 그리드 ── */}
+      {/* ── 보관함 그리드 ── */}
       <section className={styles.foldersSection}>
         {folders.length === 0 ? (
           <div className={styles.emptyFolders}>
-            <p className={styles.emptyTitle}>📁 아직 폴더가 없어요</p>
+            <p className={styles.emptyTitle}>📁 아직 보관함이 없어요</p>
             <p className={styles.emptyText}>
-              첫 행사 폴더를 만들어 자료를 정리해 보세요
+              첫 보관함을 만들어 자료를 정리해 보세요
             </p>
             <button
               type="button"
               className={styles.emptyCreateBtn}
               onClick={() => setShowCreateFolder(true)}
             >
-              + 첫 폴더 만들기
+              + 첫 보관함 만들기
             </button>
           </div>
         ) : (
@@ -300,7 +378,7 @@ export function NotesPage() {
                       e.stopPropagation();
                       setFolderToDelete(f);
                     }}
-                    aria-label="폴더 삭제"
+                    aria-label="보관함 삭제"
                   >
                     ✕
                   </button>
@@ -312,13 +390,12 @@ export function NotesPage() {
               onClick={() => setShowCreateFolder(true)}
             >
               <div className={styles.folderAddIcon}>+</div>
-              <div className={styles.folderAddText}>폴더 추가</div>
+              <div className={styles.folderAddText}>보관함 추가</div>
             </div>
           </div>
         )}
       </section>
 
-      {/* ── 정렬 바 ── */}
       {folders.length > 0 && (
         <div className={styles.sortBar}>
           <button
@@ -341,7 +418,6 @@ export function NotesPage() {
         </div>
       )}
 
-      {/* ── 파일 처리 진행 표시 ── */}
       {processing && (
         <div className={styles.processingBar}>
           <span>📄 {processing.name} 처리 중...</span>
@@ -354,7 +430,7 @@ export function NotesPage() {
         </div>
       )}
 
-      {/* ── 노트(파일) 리스트 — 카드형 ── */}
+      {/* ── 자료 카드 리스트 ── */}
       <section className={styles.notesSection}>
         {folders.length === 0 ? null : visibleNotes.length === 0 ? (
           <div className={styles.emptyNotes}>
@@ -377,10 +453,6 @@ export function NotesPage() {
                   className={styles.fileCard}
                   onClick={() => setOpenedNoteId(n.id)}
                 >
-                  <div
-                    className={styles.fileAccent}
-                    style={{ background: folder?.color || "#94a3b8" }}
-                  />
                   <div className={styles.fileMain}>
                     <div className={styles.fileName}>{n.title}</div>
                     <div className={styles.fileMeta}>
@@ -434,7 +506,29 @@ export function NotesPage() {
         )}
       </section>
 
-      {/* ── 햄버거 폴더 드로어 ── */}
+      {/* ── 우하단 플로팅 버튼들 (카메라 + 설정) ── */}
+      <div className={styles.fabGroup}>
+        <button
+          type="button"
+          className={styles.fab}
+          onClick={() => setShowCamera(true)}
+          aria-label="카메라"
+          title="카메라"
+        >
+          📷
+        </button>
+        <button
+          type="button"
+          className={styles.fab}
+          onClick={() => setShowSettings(true)}
+          aria-label="설정"
+          title="설정"
+        >
+          ⚙️
+        </button>
+      </div>
+
+      {/* ── 햄버거 드로어 ── */}
       <FolderDrawer
         open={drawerOpen}
         folders={folders}
@@ -451,15 +545,40 @@ export function NotesPage() {
       {/* ── 모달들 ── */}
       {showAddMenu && (
         <AddMenuModal
-          onAddFolder={() => {
+          onUploadFolder={() => {
             setShowAddMenu(false);
-            setShowCreateFolder(true);
+            handleUploadDir();
           }}
-          onAddFile={() => {
+          onUploadFile={() => {
             setShowAddMenu(false);
-            handleAddFileClick();
+            handleUploadFile();
           }}
           onClose={() => setShowAddMenu(false)}
+        />
+      )}
+
+      {showCamera && (
+        <CameraCaptureModal
+          onCapture={handleCameraCapture}
+          onClose={() => setShowCamera(false)}
+        />
+      )}
+
+      {pendingFiles && pendingFiles.length > 0 && (
+        <PickFolderModal
+          title={
+            pendingFiles.length === 1
+              ? "어느 보관함에 저장할까요?"
+              : `어느 보관함에 저장할까요? (${pendingFiles.length}개 파일)`
+          }
+          folders={folders}
+          onPick={(folderId) => {
+            const files = pendingFiles;
+            setPendingFiles(null);
+            void processFilesIntoFolder(files, folderId);
+          }}
+          onRequestNewFolder={() => setShowCreateFolder(true)}
+          onClose={() => setPendingFiles(null)}
         />
       )}
 
@@ -473,8 +592,8 @@ export function NotesPage() {
       {folderToDelete && (
         <ConfirmModal
           variant="danger"
-          title="폴더를 삭제할까요?"
-          message={`"${folderToDelete.name}" 폴더와 그 안의 모든 자료가 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다.`}
+          title="보관함을 삭제할까요?"
+          message={`"${folderToDelete.name}" 보관함과 그 안의 모든 자료가 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다.`}
           confirmLabel="삭제"
           onConfirm={handleDeleteFolder}
           onCancel={() => setFolderToDelete(null)}
