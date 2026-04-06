@@ -1,0 +1,148 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 900;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 280px;
+  background: var(--ea-bg-panel);
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.1);
+  animation: slideIn 0.2s ease-out;
+  padding: var(--ea-space-4);
+  gap: var(--ea-space-2);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideIn {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--ea-space-2) var(--ea-space-2) var(--ea-space-3);
+}
+
+.title {
+  font: var(--ea-text-section-title);
+  color: var(--ea-text-primary);
+  margin: 0;
+}
+
+.closeBtn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--ea-radius-button);
+  background: transparent;
+  color: var(--ea-text-tertiary);
+  cursor: pointer;
+}
+
+.closeBtn:hover {
+  background: var(--ea-bg-subtle);
+}
+
+.divider {
+  height: 1px;
+  background: var(--ea-border-default);
+  margin: var(--ea-space-2) 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--ea-space-3);
+  padding: var(--ea-space-3);
+  border: none;
+  background: transparent;
+  border-radius: var(--ea-radius-button);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.item:hover {
+  background: var(--ea-bg-subtle);
+}
+
+.itemSelected {
+  background: var(--ea-bg-subtle);
+}
+
+.itemDot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.itemName {
+  flex: 1;
+  font: var(--ea-text-body-2);
+  color: var(--ea-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.itemCount {
+  font: var(--ea-text-caption);
+  color: var(--ea-text-tertiary);
+  font-size: 12px;
+  background: var(--ea-bg-subtle);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.itemSelected .itemCount {
+  background: var(--ea-bg-panel);
+}
+
+.emptyText {
+  padding: var(--ea-space-3);
+  font: var(--ea-text-caption);
+  color: var(--ea-text-tertiary);
+  text-align: center;
+}
+
+.addBtn {
+  margin-top: var(--ea-space-2);
+  padding: var(--ea-space-3);
+  border: 1px dashed var(--ea-border-strong);
+  border-radius: var(--ea-radius-button);
+  background: transparent;
+  color: var(--ea-color-primary);
+  font: var(--ea-text-label);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.addBtn:hover {
+  background: var(--ea-bg-subtle);
+  border-color: var(--ea-color-primary);
+}

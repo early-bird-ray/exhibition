@@ -415,3 +415,30 @@
 .saveBtn:hover {
   opacity: 0.85;
 }
+
+/* ── 노트 페이지 미니 네비게이션 (설정으로 이동) ── */
+.notesMiniNav {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 100;
+  display: flex;
+  gap: 8px;
+}
+
+.notesMiniNavBtn {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ea-border-default);
+  border-radius: 50%;
+  background: var(--ea-bg-panel);
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: var(--ea-shadow-panel);
+  transition: all 0.15s;
+}
+
+.notesMiniNavBtn:hover {
+  transform: translateY(-2px);
+  border-color: var(--ea-color-primary);
+}

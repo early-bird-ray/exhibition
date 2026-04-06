@@ -1,0 +1,307 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--ea-bg-app);
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: var(--ea-space-3);
+  padding: var(--ea-space-3) var(--ea-space-5);
+  background: var(--ea-bg-panel);
+  border-bottom: 1px solid var(--ea-border-default);
+}
+
+.iconBtn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: var(--ea-radius-button);
+  background: transparent;
+  font-size: 18px;
+  color: var(--ea-text-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconBtn:hover {
+  background: var(--ea-bg-subtle);
+}
+
+.headerInfo {
+  flex: 1;
+}
+
+.folderSelect {
+  height: 36px;
+  padding: 0 var(--ea-space-3);
+  border: 1px solid var(--ea-border-default);
+  border-radius: var(--ea-radius-button);
+  background: var(--ea-bg-panel);
+  font: var(--ea-text-caption);
+  color: var(--ea-text-secondary);
+  cursor: pointer;
+  max-width: 240px;
+}
+
+.folderSelect:focus {
+  outline: none;
+  border-color: var(--ea-color-primary);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--ea-space-2);
+}
+
+.viewOriginalBtn {
+  height: 40px;
+  padding: 0 var(--ea-space-3);
+  border: 1px solid var(--ea-border-default);
+  border-radius: var(--ea-radius-button);
+  background: var(--ea-bg-panel);
+  color: var(--ea-text-primary);
+  font: var(--ea-text-label);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.viewOriginalBtn:hover {
+  background: var(--ea-bg-subtle);
+  border-color: var(--ea-color-primary);
+}
+
+.dirtyDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ea-color-warning);
+}
+
+.saveBtn {
+  height: 40px;
+  padding: 0 var(--ea-space-4);
+  border: none;
+  border-radius: var(--ea-radius-button);
+  background: var(--ea-color-primary);
+  color: white;
+  font: var(--ea-text-label);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.saveBtn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.saveBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.deleteBtn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: var(--ea-radius-button);
+  background: transparent;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.deleteBtn:hover {
+  background: rgba(220, 38, 38, 0.1);
+}
+
+/* ── 본문 ── */
+.body {
+  flex: 1;
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--ea-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-4);
+}
+
+.titleInput {
+  border: none;
+  background: transparent;
+  font: var(--ea-text-page-title);
+  color: var(--ea-text-primary);
+  padding: var(--ea-space-2) 0;
+  outline: none;
+  border-bottom: 1px solid var(--ea-border-default);
+}
+
+.titleInput::placeholder {
+  color: var(--ea-text-tertiary);
+}
+
+.titleInput:focus {
+  border-bottom-color: var(--ea-color-primary);
+}
+
+/* ── 카드 공통 ── */
+.sourceCard,
+.summaryCard,
+.markdownCard {
+  background: var(--ea-bg-panel);
+  border: 1px solid var(--ea-border-default);
+  border-radius: var(--ea-radius-card);
+  padding: var(--ea-space-4) var(--ea-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-3);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ea-space-3);
+}
+
+.sectionTitle {
+  font: var(--ea-text-card-title);
+  color: var(--ea-text-primary);
+  margin: 0;
+}
+
+.smallBtn {
+  padding: 6px 12px;
+  border: 1px solid var(--ea-border-default);
+  border-radius: var(--ea-radius-button);
+  background: var(--ea-bg-panel);
+  font: var(--ea-text-caption);
+  font-size: 12px;
+  color: var(--ea-color-primary);
+  cursor: pointer;
+}
+
+.smallBtn:hover:not(:disabled) {
+  background: var(--ea-bg-subtle);
+  border-color: var(--ea-color-primary);
+}
+
+.smallBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── 출처 ── */
+.metaList {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 8px var(--ea-space-3);
+  margin: 0;
+  font: var(--ea-text-caption);
+}
+
+.metaList dt {
+  color: var(--ea-text-tertiary);
+  font-weight: 500;
+}
+
+.metaList dd {
+  color: var(--ea-text-primary);
+  margin: 0;
+  word-break: break-all;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.metaCode {
+  font-family: var(--ea-font-mono);
+  font-size: 12px;
+  background: var(--ea-bg-subtle);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.folderDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.badgeOk {
+  color: var(--ea-color-success);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badgeFail {
+  color: var(--ea-color-error);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* ── 요약 ── */
+.summaryText {
+  font: var(--ea-text-body-2);
+  color: var(--ea-text-primary);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  background: rgba(245, 158, 11, 0.06);
+  border-left: 3px solid var(--ea-color-warning);
+  padding: var(--ea-space-3) var(--ea-space-4);
+  border-radius: 6px;
+}
+
+.placeholderBox {
+  font: var(--ea-text-caption);
+  color: var(--ea-text-tertiary);
+  font-style: italic;
+  padding: var(--ea-space-3);
+  background: var(--ea-bg-subtle);
+  border-radius: 6px;
+  text-align: center;
+}
+
+/* ── 변환 내용 (편집) ── */
+.editor {
+  min-height: 360px;
+  padding: var(--ea-space-4);
+  border: 1px solid var(--ea-border-default);
+  border-radius: var(--ea-radius-input);
+  background: var(--ea-bg-panel);
+  font: var(--ea-text-body-2);
+  color: var(--ea-text-primary);
+  resize: vertical;
+  outline: none;
+  line-height: 1.6;
+  font-family: var(--ea-font-sans);
+}
+
+.editor::placeholder {
+  color: var(--ea-text-tertiary);
+  white-space: pre-wrap;
+}
+
+.editor:focus {
+  border-color: var(--ea-color-primary);
+}
+
+.errorBox {
+  padding: var(--ea-space-3);
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  border-radius: var(--ea-radius-input);
+  font: var(--ea-text-caption);
+  color: var(--ea-color-error);
+}

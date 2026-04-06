@@ -1,0 +1,569 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--ea-bg-app);
+}
+
+/* ── 헤더 ── */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: var(--ea-space-3);
+  padding: var(--ea-space-3) var(--ea-space-5);
+  background: var(--ea-bg-panel);
+  border-bottom: 1px solid var(--ea-border-default);
+}
+
+.iconBtn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: var(--ea-radius-button);
+  background: transparent;
+  font-size: 18px;
+  color: var(--ea-text-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconBtn:hover {
+  background: var(--ea-bg-subtle);
+}
+
+.headerTitle {
+  font: var(--ea-text-section-title);
+  color: var(--ea-text-primary);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+  max-width: 280px;
+}
+
+.headerSearch {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--ea-space-2);
+  background: var(--ea-bg-subtle);
+  border-radius: var(--ea-radius-input);
+  padding: 0 var(--ea-space-2) 0 var(--ea-space-3);
+  max-width: 480px;
+  margin-left: auto;
+}
+
+.searchInput {
+  flex: 1;
+  height: 40px;
+  border: none;
+  background: transparent;
+  font: var(--ea-text-body-2);
+  color: var(--ea-text-primary);
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--ea-text-tertiary);
+}
+
+.addBtn {
+  height: 40px;
+  padding: 0 var(--ea-space-4);
+  border: none;
+  border-radius: var(--ea-radius-button);
+  background: var(--ea-color-primary);
+  color: white;
+  font: var(--ea-text-label);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.addBtn:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+/* ── 폴더 그리드 ── */
+.foldersSection {
+  padding: var(--ea-space-5) var(--ea-space-5) var(--ea-space-3);
+}
+
+.folderGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--ea-space-3);
+}
+
+.folderCard {
+  position: relative;
+  background: var(--ea-bg-panel);
+  border: 1px solid var(--ea-border-default);
+  border-radius: var(--ea-radius-card);
+  padding: var(--ea-space-4);
+  padding-top: var(--ea-space-5);
+  cursor: pointer;
+  transition: all 0.15s;
+  overflow: hidden;
+  min-height: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.folderCard:hover {
+  border-color: var(--ea-border-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--ea-shadow-panel);
+}
+
+.folderCardSelected {
+  border-color: var(--ea-color-primary);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.folderTab {
+  position: absolute;
+  top: 0;
+  right: var(--ea-space-4);
+  width: 24px;
+  height: 14px;
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+
+.folderCount {
+  font: var(--ea-text-caption);
+  color: var(--ea-text-tertiary);
+  font-size: 12px;
+}
+
+.folderName {
+  font: var(--ea-text-card-title);
+  color: var(--ea-text-primary);
+  word-break: keep-all;
+}
+
+.folderDeleteBtn {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--ea-text-tertiary);
+  font-size: 11px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.folderCard:hover .folderDeleteBtn {
+  opacity: 1;
+}
+
+.folderDeleteBtn:hover {
+  background: var(--ea-color-error);
+  color: white;
+}
+
+.folderAddCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ea-space-2);
+  background: transparent;
+  border: 1px dashed var(--ea-border-strong);
+  border-radius: var(--ea-radius-card);
+  padding: var(--ea-space-4);
+  cursor: pointer;
+  min-height: 100px;
+  transition: all 0.15s;
+}
+
+.folderAddCard:hover {
+  border-color: var(--ea-color-primary);
+  background: rgba(37, 99, 235, 0.04);
+}
+
+.folderAddIcon {
+  font-size: 24px;
+  color: var(--ea-color-primary);
+  font-weight: 300;
+}
+
+.folderAddText {
+  font: var(--ea-text-caption);
+  color: var(--ea-text-tertiary);
+}
+
+/* ── 빈 상태 (폴더 0) ── */
+.emptyFolders {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ea-space-3);
+  padding: var(--ea-space-8) var(--ea-space-4);
+  background: var(--ea-bg-panel);
+  border: 1px dashed var(--ea-border-strong);
+  border-radius: var(--ea-radius-card);
+  text-align: center;
+}
+
+.emptyTitle {
+  font: var(--ea-text-card-title);
+  color: var(--ea-text-primary);
+  margin: 0;
+}
+
+.emptyText {
+  font: var(--ea-text-body-2);
+  color: var(--ea-text-tertiary);
+  margin: 0;
+}
+
+.emptyCreateBtn {
+  margin-top: var(--ea-space-2);
+  padding: var(--ea-space-3) var(--ea-space-5);
+  border: none;
+  border-radius: var(--ea-radius-button);
+  background: var(--ea-color-primary);
+  color: white;
+  font: var(--ea-text-label);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.emptyCreateBtn:hover {
+  opacity: 0.9;
+}
+
+/* ── 정렬 바 ── */
+.sortBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ea-space-2);
+  padding: var(--ea-space-2) var(--ea-space-5);
+}
+
+.sortKeyBtn,
+.sortDirBtn {
+  border: none;
+  background: transparent;
+  font: var(--ea-text-caption);
+  color: var(--ea-text-secondary);
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: var(--ea-radius-button);
+}
+
+.sortKeyBtn:hover,
+.sortDirBtn:hover {
+  background: var(--ea-bg-subtle);
+}
+
+.sortDirBtn {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ── 파일 처리 진행 바 ── */
+.processingBar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-2);
+  margin: 0 var(--ea-space-5) var(--ea-space-3);
+  padding: var(--ea-space-3);
+  background: rgba(2, 132, 199, 0.08);
+  border: 1px solid rgba(2, 132, 199, 0.3);
+  border-radius: var(--ea-radius-input);
+  font: var(--ea-text-caption);
+  color: var(--ea-color-info);
+}
+
+.progressBar {
+  height: 4px;
+  background: rgba(2, 132, 199, 0.15);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--ea-color-info);
+  transition: width 0.2s;
+}
+
+/* ── 파일 카드 리스트 ── */
+.fileList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-2);
+}
+
+.fileCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--ea-space-3);
+  background: var(--ea-bg-panel);
+  border: 1px solid var(--ea-border-default);
+  border-radius: var(--ea-radius-card);
+  padding: var(--ea-space-4) var(--ea-space-4) var(--ea-space-4) calc(var(--ea-space-4) + 6px);
+  cursor: pointer;
+  transition: all 0.15s;
+  overflow: hidden;
+}
+
+.fileCard:hover {
+  border-color: var(--ea-border-strong);
+  transform: translateY(-1px);
+  box-shadow: var(--ea-shadow-panel);
+}
+
+.fileAccent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 4px;
+}
+
+.fileMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fileName {
+  font: var(--ea-text-label);
+  font-size: 14px;
+  color: var(--ea-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fileMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--ea-text-caption);
+  font-size: 11px;
+  color: var(--ea-text-tertiary);
+}
+
+.fileBadges {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font: var(--ea-text-caption);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.badgeOk {
+  background: rgba(22, 163, 74, 0.12);
+  color: var(--ea-color-success);
+}
+
+.badgeFail {
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--ea-color-error);
+}
+
+.badgeNote {
+  background: rgba(2, 132, 199, 0.12);
+  color: var(--ea-color-info);
+}
+
+.fileDeleteBtn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--ea-border-default);
+  border-radius: var(--ea-radius-button);
+  background: var(--ea-bg-panel);
+  color: var(--ea-text-tertiary);
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.fileDeleteBtn:hover {
+  background: var(--ea-color-error);
+  color: white;
+  border-color: var(--ea-color-error);
+}
+
+.fileChevron {
+  color: var(--ea-text-tertiary);
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+/* ── 노트 그리드 (사용 안함, 호환용) ── */
+.notesSection {
+  padding: 0 var(--ea-space-5) var(--ea-space-8);
+  flex: 1;
+}
+
+.noteGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--ea-space-4);
+}
+
+.noteCard {
+  position: relative;
+  background: var(--ea-bg-panel);
+  border: 1px solid var(--ea-border-default);
+  border-radius: var(--ea-radius-card);
+  padding: var(--ea-space-4);
+  padding-left: calc(var(--ea-space-4) + 4px);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-3);
+  transition: all 0.15s;
+  min-height: 200px;
+  overflow: hidden;
+}
+
+.noteCard:hover {
+  border-color: var(--ea-border-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--ea-shadow-panel);
+}
+
+.noteAccent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 4px;
+}
+
+.notePreview {
+  flex: 1;
+  font: var(--ea-text-body-2);
+  font-size: 13px;
+  color: var(--ea-text-secondary);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+}
+
+.notePreviewEmpty {
+  color: var(--ea-text-tertiary);
+  font-style: italic;
+}
+
+.noteFooter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: var(--ea-space-2);
+  border-top: 1px solid var(--ea-border-default);
+}
+
+.noteTitle {
+  font: var(--ea-text-label);
+  color: var(--ea-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.noteMeta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--ea-text-caption);
+  font-size: 11px;
+  color: var(--ea-text-tertiary);
+}
+
+.noteDot {
+  opacity: 0.5;
+}
+
+.noteDeleteBtn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--ea-text-tertiary);
+  font-size: 11px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.noteCard:hover .noteDeleteBtn {
+  opacity: 1;
+}
+
+.noteDeleteBtn:hover {
+  background: var(--ea-color-error);
+  color: white;
+}
+
+/* ── 빈 상태 (노트 0) ── */
+.emptyNotes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ea-space-2);
+  padding: var(--ea-space-8) var(--ea-space-4);
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .header {
+    flex-wrap: wrap;
+  }
+  .headerTitle {
+    flex: 1;
+  }
+  .headerSearch {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+    margin-left: 0;
+  }
+  .folderGrid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+  .noteGrid {
+    grid-template-columns: 1fr;
+  }
+}

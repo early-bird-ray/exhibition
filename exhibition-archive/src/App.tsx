@@ -13,10 +13,11 @@ import { SaveMarkdownModal } from "./components/SaveMarkdownModal/SaveMarkdownMo
 import { SourceCitationPanel } from "./components/SourceCitationPanel/SourceCitationPanel";
 import { StatusBadge } from "./components/StatusBadge/StatusBadge";
 import { refineText } from "./lib/llmTextRefiner";
+import { NotesPage } from "./pages/NotesPage/NotesPage";
 import type { LlmProvider, MaterialType, SearchModeKind } from "./types";
 import styles from "./App.module.css";
 
-type Page = "materials" | "search" | "settings";
+type Page = "notes" | "materials" | "search" | "settings";
 
 type MaterialRecord = NonNullable<Window["eaArchive"]> extends { getMaterials: () => Promise<infer T> }
   ? T extends Array<infer U> ? U : never : {
@@ -64,7 +65,7 @@ function archiveOpenErrorMessage(r: unknown): string | undefined {
 }
 
 export default function App() {
-  const [page, setPage] = useState<Page>("materials");
+  const [page, setPage] = useState<Page>("notes");
 
   // [변경 2026-04-05] 공급자별 기본 모델 — 사용자가 선택할 필요 없이 최적 모델 자동 적용
   // Gemini Flash: 1.5M 토큰/월 무료 (추천), GPT-4o-mini: 저렴, Claude Sonnet: 고품질
@@ -483,6 +484,13 @@ export default function App() {
       <nav className={styles.navBtns} aria-label="섹션">
         <button
           type="button"
+          className={[styles.navBtn, page === "notes" && styles.navBtnActive].filter(Boolean).join(" ")}
+          onClick={() => setPage("notes")}
+        >
+          노트
+        </button>
+        <button
+          type="button"
           className={[styles.navBtn, page === "materials" && styles.navBtnActive].filter(Boolean).join(" ")}
           onClick={() => setPage("materials")}
         >
@@ -796,6 +804,26 @@ export default function App() {
       onClose={() => setShowSaveModal(false)}
     />
   ) : null;
+
+  // 노트 페이지는 자체 풀스크린 레이아웃 사용 (햄버거 메뉴 + 헤더 검색)
+  if (page === "notes") {
+    return (
+      <>
+        <NotesPage />
+        {/* 다른 페이지로 빠져나가는 미니 nav */}
+        <div className={styles.notesMiniNav}>
+          <button
+            type="button"
+            className={styles.notesMiniNavBtn}
+            onClick={() => setPage("settings")}
+            title="설정"
+          >
+            ⚙️
+          </button>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

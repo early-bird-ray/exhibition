@@ -32,8 +32,16 @@ export interface NoteRecord {
   id: string;
   folderId: string;
   title: string;
-  markdown: string;
+  markdown: string;            // AI 마크다운 (변환 내용) — 사용자 편집 가능
+  rawText: string;             // OCR/PDF 추출 원본 텍스트
+  summary: string;             // AI 요약
   attachments: NoteAttachmentMeta[];
+  // ─── 파일 메타 (파일에서 만든 노트일 때) ───
+  fileName?: string;
+  fileSize?: number;
+  mimeType?: string;
+  ocrDone?: boolean;
+  originalDataUrl?: string;    // base64 data URL — 원본 미리보기용
   createdAt: string;
   updatedAt: string;
 }
@@ -139,17 +147,20 @@ export function countNotesByFolder(folderId: string): number {
 export function createNote(
   folderId: string,
   title: string,
-  markdown = "",
+  extra: Partial<NoteRecord> = {},
 ): NoteRecord {
   const notes = getNotes();
   const note: NoteRecord = {
     id: uid(),
     folderId,
     title: title.trim() || "제목 없음",
-    markdown,
+    markdown: "",
+    rawText: "",
+    summary: "",
     attachments: [],
     createdAt: nowIso(),
     updatedAt: nowIso(),
+    ...extra,
   };
   notes.push(note);
   writeJson(NOTES_KEY, notes);
@@ -158,7 +169,7 @@ export function createNote(
 
 export function updateNote(
   id: string,
-  patch: Partial<Pick<NoteRecord, "title" | "markdown" | "folderId" | "attachments">>,
+  patch: Partial<NoteRecord>,
 ): NoteRecord | null {
   const notes = getNotes();
   const idx = notes.findIndex((n) => n.id === id);
