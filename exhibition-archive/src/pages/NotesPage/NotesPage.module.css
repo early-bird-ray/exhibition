@@ -317,6 +317,31 @@
   color: var(--ea-color-info);
 }
 
+.processingHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ea-space-2);
+}
+
+.cancelBtn {
+  padding: 4px 12px;
+  border: 1px solid var(--ea-color-error);
+  border-radius: var(--ea-radius-button);
+  background: var(--ea-bg-panel);
+  color: var(--ea-color-error);
+  font: var(--ea-text-caption);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cancelBtn:hover {
+  background: var(--ea-color-error);
+  color: white;
+}
+
 .progressBar {
   height: 4px;
   background: rgba(2, 132, 199, 0.15);

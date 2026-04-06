@@ -192,7 +192,7 @@ async function refineWithGemini(options: RefineOptions): Promise<RefineResult> {
 async function refineWithClaude(options: RefineOptions): Promise<RefineResult> {
   const directUrl = "https://api.anthropic.com/v1/messages";
   // 브라우저에서는 vite dev proxy 경유 (CORS 회피)
-  const browserUrl = "/anthropic/v1/messages";
+  const browserUrl = "/api/anthropic/v1/messages";
   const body = {
     model: options.model || "claude-3-5-haiku-20241022",
     max_tokens: 4096,

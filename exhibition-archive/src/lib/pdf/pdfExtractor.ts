@@ -43,6 +43,7 @@ function fileLabel(file: Blob | File): string {
 }
 
 export type PdfProgress = (info: { stage: "text" | "ocr"; current: number; total: number }) => void;
+export type ShouldCancel = () => boolean;
 
 /**
  * Extract text from a PDF. Prefers the text layer; if empty, falls back to OCR.
@@ -50,6 +51,7 @@ export type PdfProgress = (info: { stage: "text" | "ocr"; current: number; total
 export async function extractPdfText(
   file: Blob | File,
   onProgress?: PdfProgress,
+  shouldCancel?: ShouldCancel,
 ): Promise<string> {
   let doc: PDFDocumentProxy;
   try {
@@ -64,6 +66,7 @@ export async function extractPdfText(
     const maxPages = Math.min(doc.numPages, 200);
 
     for (let i = 1; i <= maxPages; i++) {
+      if (shouldCancel?.()) break;
       try {
         onProgress?.({ stage: "text", current: i, total: maxPages });
         const page = await doc.getPage(i);
@@ -87,7 +90,7 @@ export async function extractPdfText(
     console.info(
       `[pdfExtractor] No text layer in ${fileLabel(file)}, falling back to OCR`,
     );
-    const ocrText = await ocrDocument(doc, 15, onProgress);
+    const ocrText = await ocrDocument(doc, 15, onProgress, shouldCancel);
     doc.destroy();
     return (
       ocrText ||
@@ -135,11 +138,16 @@ async function ocrDocument(
   doc: PDFDocumentProxy,
   maxPages: number,
   onProgress?: PdfProgress,
+  shouldCancel?: ShouldCancel,
 ): Promise<string> {
   const limit = Math.min(doc.numPages, Math.max(1, maxPages));
   const out: string[] = [];
 
   for (let i = 1; i <= limit; i++) {
+    if (shouldCancel?.()) {
+      console.info("[pdfExtractor] OCR cancelled at page", i);
+      break;
+    }
     try {
       console.info(`[pdfExtractor] OCR rendering page ${i}/${limit}`);
       onProgress?.({ stage: "ocr", current: i, total: limit });

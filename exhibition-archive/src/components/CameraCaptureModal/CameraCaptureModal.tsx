@@ -13,13 +13,22 @@ export function CameraCaptureModal({ onCapture, onClose }: CameraCaptureModalPro
   const [captured, setCaptured] = useState<{ blob: Blob; dataUrl: string } | null>(null);
   const [error, setError] = useState("");
 
-  // 카메라 시작
+  // 카메라 시작 (마운트 시 1회)
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
+        const videoConstraints: MediaTrackConstraints = {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        };
+        // 자동초점 (지원 기기만 적용)
+        (videoConstraints as { advanced?: unknown[] }).advanced = [
+          { focusMode: "continuous" },
+        ];
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" },
+          video: videoConstraints,
           audio: false,
         });
         if (cancelled) {
@@ -29,6 +38,7 @@ export function CameraCaptureModal({ onCapture, onClose }: CameraCaptureModalPro
         streamRef.current = stream;
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
+          await videoRef.current.play().catch(() => undefined);
         }
       } catch (err) {
         setError(
@@ -46,6 +56,16 @@ export function CameraCaptureModal({ onCapture, onClose }: CameraCaptureModalPro
     };
   }, []);
 
+  // 다시찍기 후 video 엘리먼트가 새로 마운트되면 stream 다시 붙이기
+  useEffect(() => {
+    if (captured) return; // 미리보기 상태 — video 안 보임
+    if (!videoRef.current || !streamRef.current) return;
+    if (videoRef.current.srcObject !== streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => undefined);
+    }
+  }, [captured]);
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -54,12 +74,32 @@ export function CameraCaptureModal({ onCapture, onClose }: CameraCaptureModalPro
     return () => window.removeEventListener("keydown", handler);
   }, [onClose]);
 
+  // 탭/클릭으로 초점 맞추기 (지원 기기)
+  const handleVideoTap = async () => {
+    const stream = streamRef.current;
+    if (!stream) return;
+    const track = stream.getVideoTracks()[0];
+    if (!track) return;
+    try {
+      await track.applyConstraints({
+        advanced: [{ focusMode: "single-shot" }],
+      } as unknown as MediaTrackConstraints);
+      setTimeout(() => {
+        track.applyConstraints({
+          advanced: [{ focusMode: "continuous" }],
+        } as unknown as MediaTrackConstraints).catch(() => undefined);
+      }, 1500);
+    } catch {
+      /* 지원 안 하는 기기 무시 */
+    }
+  };
+
   const handleShoot = () => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !video.videoWidth) return;
     const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -77,7 +117,10 @@ export function CameraCaptureModal({ onCapture, onClose }: CameraCaptureModalPro
     );
   };
 
-  const handleRetake = () => setCaptured(null);
+  const handleRetake = () => {
+    setCaptured(null);
+    // useEffect가 stream 재연결 처리
+  };
 
   const handleSave = () => {
     if (!captured) return;
@@ -99,16 +142,22 @@ export function CameraCaptureModal({ onCapture, onClose }: CameraCaptureModalPro
         <div className={styles.viewport}>
           {error ? (
             <div className={styles.error}>{error}</div>
-          ) : captured ? (
-            <img src={captured.dataUrl} alt="촬영 결과" className={styles.preview} />
           ) : (
-            <video
-              ref={videoRef}
-              className={styles.video}
-              autoPlay
-              playsInline
-              muted
-            />
+            <>
+              {/* video는 항상 마운트해서 stream을 유지 */}
+              <video
+                ref={videoRef}
+                className={styles.video}
+                autoPlay
+                playsInline
+                muted
+                onClick={handleVideoTap}
+                style={{ display: captured ? "none" : "block" }}
+              />
+              {captured && (
+                <img src={captured.dataUrl} alt="촬영 결과" className={styles.preview} />
+              )}
+            </>
           )}
         </div>
 

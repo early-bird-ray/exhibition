@@ -451,7 +451,7 @@ async function llmRequest(options: {
     let finalUrl = options.url;
     let finalHeaders = options.headers || {};
     if (finalUrl.startsWith("https://api.anthropic.com")) {
-      finalUrl = finalUrl.replace("https://api.anthropic.com", "/anthropic");
+      finalUrl = finalUrl.replace("https://api.anthropic.com", "/api/anthropic");
       finalHeaders = {
         ...finalHeaders,
         "anthropic-dangerous-direct-browser-access": "true",

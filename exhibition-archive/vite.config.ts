@@ -51,11 +51,12 @@ export default defineConfig({
       overlay: false,
     },
     proxy: {
-      // Anthropic API CORS 우회 — /anthropic/v1/messages → https://api.anthropic.com/v1/messages
-      "/anthropic": {
+      // Anthropic API CORS 우회 — dev: vite proxy / prod: Vercel serverless function
+      // 두 환경 모두 동일한 경로(/api/anthropic/...)를 사용
+      "/api/anthropic": {
         target: "https://api.anthropic.com",
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/anthropic/, ""),
+        rewrite: (path) => path.replace(/^\/api\/anthropic/, ""),
       },
     },
   },

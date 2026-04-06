@@ -11,8 +11,8 @@
   z-index: 50;
   display: flex;
   align-items: center;
-  gap: var(--ea-space-3);
-  padding: var(--ea-space-3) var(--ea-space-5);
+  gap: var(--ea-space-2);
+  padding: var(--ea-space-3) var(--ea-space-4);
   background: var(--ea-bg-panel);
   border-bottom: 1px solid var(--ea-border-default);
 }
@@ -37,19 +37,21 @@
 
 .headerInfo {
   flex: 1;
+  min-width: 0;
 }
 
 .folderSelect {
   height: 36px;
-  padding: 0 var(--ea-space-3);
+  padding: 0 var(--ea-space-2);
   border: 1px solid var(--ea-border-default);
   border-radius: var(--ea-radius-button);
   background: var(--ea-bg-panel);
   font: var(--ea-text-caption);
   color: var(--ea-text-secondary);
   cursor: pointer;
-  width: 180px;
-  max-width: 220px;
+  min-width: 0;
+  width: 100%;
+  max-width: 180px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -77,6 +79,18 @@
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 540px) {
+  .viewOriginalBtn {
+    padding: 0;
+    width: 40px;
+    font-size: 16px;
+  }
+  .viewOriginalLabel {
+    display: none;
+  }
 }
 
 .viewOriginalBtn:hover {

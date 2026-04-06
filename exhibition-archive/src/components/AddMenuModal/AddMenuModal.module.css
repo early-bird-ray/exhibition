@@ -90,3 +90,10 @@
   font-size: 11px;
   color: var(--ea-text-tertiary);
 }
+
+.optionNote {
+  font: var(--ea-text-caption);
+  font-size: 10px;
+  color: var(--ea-color-primary);
+  margin-top: 2px;
+}

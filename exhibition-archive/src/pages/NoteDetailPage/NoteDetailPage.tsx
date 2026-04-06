@@ -5,7 +5,6 @@ import {
   type FolderRecord,
   type NoteRecord,
 } from "../../lib/notesStore";
-import { refineText } from "../../lib/llmTextRefiner";
 import type { LlmProvider } from "../../types";
 import { ConfirmModal } from "../../components/ConfirmModal/ConfirmModal";
 import { AlertModal } from "../../components/AlertModal/AlertModal";
@@ -19,11 +18,6 @@ export type NoteDetailPageProps = {
   onDeleted: () => void;
 };
 
-const DEFAULT_MODELS: Record<LlmProvider, string> = {
-  gemini: "gemini-2.0-flash",
-  gpt: "gpt-4o-mini",
-  claude: "claude-haiku-4-5-20251001",
-};
 
 /** 설정 페이지에서 저장한 provider/key 읽기 (localStorage) — Claude 전용 */
 function loadProviderKey(): { provider: LlmProvider; apiKey: string } {
@@ -35,17 +29,215 @@ function hasApiKey(): boolean {
   return !!localStorage.getItem("ea-archive:apiKey:claude");
 }
 
-/** 요약 전용 — system prompt 없이 직접 호출 */
-async function generateSummaryDirect(text: string, apiKey: string): Promise<{ ok: boolean; text?: string; error?: string }> {
-  const userPrompt = `다음 텍스트를 한국어로 정확히 3문장 이내로 요약해 주세요.
+const FORBIDDEN_WORDS = [
+  "죄송", "불가능", "어렵", "OCR", "인식",
+  "추출", "garbled", "corrupted", "unrecognizable",
+  "unable", "cannot", "impossible", "sorry",
+];
+
+function looksLikeRefusal(s: string): boolean {
+  const lower = s.toLowerCase();
+  return FORBIDDEN_WORDS.some((w) => lower.includes(w.toLowerCase()));
+}
+
+/** dataUrl을 base64 부분만 분리 */
+function parseDataUrl(dataUrl: string): { mediaType: string; base64: string } | null {
+  const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  if (!m) return null;
+  return { mediaType: m[1], base64: m[2] };
+}
+
+/** Claude Vision으로 이미지 직접 분석 (요약 또는 마크다운 변환) */
+async function callClaudeVision(
+  dataUrl: string,
+  apiKey: string,
+  task: "summary" | "refine",
+): Promise<{ ok: boolean; text?: string; error?: string }> {
+  const parsed = parseDataUrl(dataUrl);
+  if (!parsed) return { ok: false, error: "이미지 데이터 형식 오류" };
+
+  const userText =
+    task === "summary"
+      ? `이 이미지를 한국어로 3문장 이내 평문 요약해 주세요.
 
 규칙:
-- 한국어로만 작성
-- 평문으로만 작성 (마크다운, 목록, 헤딩, 굵게, 기울임 모두 사용 금지)
-- "이 파일은 ~", "이 문서는 ~", "이 자료는 ~" 같은 메타 표현 금지
-- "OCR", "인식이 어렵다", "텍스트가 흐릿하다", "추출 결과", "garbled", "corrupted", "unrecognizable" 같은 추출 품질 관련 언급 절대 금지
-- 영어 응답 금지, 한국어로만
-- 본문 핵심 내용만 간결하게 3문장 이내로
+- 한국어로만 작성. 영어 응답 금지.
+- 마크다운, 헤딩, 목록, 굵게 사용 금지
+- "이 사진은", "이 이미지는" 같은 메타 표현 금지
+- "OCR", "인식 어렵" 같은 단어 금지
+- 요약문만 출력`
+      : `이 이미지의 내용을 한국어 마크다운으로 정리해 주세요. 명함이면 표 형식(회사명/이름/전화/이메일/주소 등)으로, 그 외는 헤딩과 목록을 적절히 사용. 한국어로만 작성하고 OCR 품질 관련 메모 금지.`;
+
+  const body = {
+    model: "claude-haiku-4-5-20251001",
+    max_tokens: 2000,
+    messages: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "image",
+            source: {
+              type: "base64",
+              media_type: parsed.mediaType,
+              data: parsed.base64,
+            },
+          },
+          { type: "text", text: userText },
+        ],
+      },
+    ],
+  };
+
+  try {
+    if (window.eaArchive?.llmRequest) {
+      const res = await window.eaArchive.llmRequest({
+        url: "https://api.anthropic.com/v1/messages",
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+        },
+        body,
+      });
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: `Claude Vision error (${res.status}): ${res.data?.error?.message || JSON.stringify(res.data)}`,
+        };
+      }
+      return { ok: true, text: res.data.content?.[0]?.text?.trim() || "" };
+    }
+    const res = await fetch("/api/anthropic/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true",
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      return { ok: false, error: `Claude Vision error (${res.status}): ${await res.text()}` };
+    }
+    const data = await res.json();
+    return { ok: true, text: data.content?.[0]?.text?.trim() || "" };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** 변환 내용 정리 전용 — 한국어 강제, 명함/브로슈어 등 자동 분류 */
+async function refineMarkdownDirect(
+  text: string,
+  fileName: string,
+  apiKey: string,
+): Promise<{ ok: boolean; text?: string; error?: string }> {
+  // 명함 추정: 전화번호 + 이메일 패턴이 있고 짧은 문서
+  const hasPhone = /\d{2,3}[-.\s]?\d{3,4}[-.\s]?\d{4}/.test(text);
+  const hasEmail = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(text);
+  const isShort = text.length < 800;
+  const isBusinessCard = (hasPhone || hasEmail) && isShort;
+
+  const businessCardGuide = `이 자료는 명함입니다. 다음 형식의 한국어 마크다운 표로 정리하세요:
+
+| 항목 | 내용 |
+|------|------|
+| 회사명 | ... |
+| 부서 | ... |
+| 직함 | ... |
+| 이름 (한글) | ... |
+| 이름 (영문) | ... |
+| 전화 | ... |
+| 휴대폰 | ... |
+| 팩스 | ... |
+| 이메일 | ... |
+| 주소 | ... |
+| 웹사이트 | ... |
+
+규칙:
+- 인식되지 않은 항목은 "-" 로 표시
+- 각 항목은 인식된 그대로 적되, 명백한 OCR 오류는 자연스럽게 보정
+- 표 외 다른 설명, 메모, 머리말, 꼬리말 모두 금지
+- 영어 응답 절대 금지, 한국어로만 작성`;
+
+  const generalGuide = `다음은 한국 전시회·박람회에서 수집한 자료(브로슈어/팸플릿/카탈로그/메모)입니다.
+이 자료를 한국어 마크다운으로 깔끔하게 정리하세요.
+
+규칙:
+- 한국어로만 작성. 영어 응답 절대 금지.
+- 마크다운 헤딩(#, ##), 표, 목록(-)을 적절히 사용
+- 회사명/제품명은 **굵게**
+- 연락처(전화·이메일·주소)가 있으면 별도 섹션으로 정리
+- 추출 오류, OCR 품질, 인식 불가, "Note", "Note:", "OCR quality" 같은 메타 코멘트 절대 금지
+- 결과 마크다운 외 부가 설명 금지`;
+
+  const userPrompt = `${isBusinessCard ? businessCardGuide : generalGuide}
+
+파일명: ${fileName}
+
+원본 텍스트:
+${text.slice(0, 6000)}`;
+
+  const body = {
+    model: "claude-haiku-4-5-20251001",
+    max_tokens: 2000,
+    messages: [{ role: "user", content: userPrompt }],
+  };
+
+  try {
+    if (window.eaArchive?.llmRequest) {
+      const res = await window.eaArchive.llmRequest({
+        url: "https://api.anthropic.com/v1/messages",
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+        },
+        body,
+      });
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: `Claude API error (${res.status}): ${res.data?.error?.message || JSON.stringify(res.data)}`,
+        };
+      }
+      return { ok: true, text: res.data.content?.[0]?.text?.trim() || "" };
+    }
+    const res = await fetch("/api/anthropic/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true",
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      return { ok: false, error: `Claude API error (${res.status}): ${await res.text()}` };
+    }
+    const data = await res.json();
+    return { ok: true, text: data.content?.[0]?.text?.trim() || "" };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** 요약 전용 — system prompt 없이 직접 호출 */
+async function generateSummaryDirect(text: string, apiKey: string): Promise<{ ok: boolean; text?: string; error?: string }> {
+  const userPrompt = `당신은 한국어 짧은 요약 도우미입니다.
+
+절대 규칙 (어기면 안 됨):
+1. 한국어로만 작성. 영어 응답 절대 금지.
+2. 평문 3문장 이내로만 작성. 마크다운, 헤딩(#), 목록(-), 굵게(**), 기울임(*) 모두 금지.
+3. "이 파일은", "이 문서는", "이 자료는" 같은 메타 표현으로 시작 금지.
+4. 텍스트가 깨졌거나 알아보기 어려워도 그 사실을 절대 언급하지 마세요. "죄송", "불가능", "어렵", "OCR", "인식", "추출" 같은 단어 절대 사용 금지.
+5. 텍스트가 매우 깨져있다면 알아볼 수 있는 단어 1~2개만으로라도 추측해서 한 문장으로 요약하세요. 거부하거나 사과하지 마세요.
+6. 요약문 외 부가 설명, 머리말, 꼬리말 모두 금지. 요약문 텍스트만 출력.
 
 텍스트:
 ${text.slice(0, 4000)}`;
@@ -75,7 +267,7 @@ ${text.slice(0, 4000)}`;
       return { ok: true, text: content };
     }
     // 브라우저 fallback (vite proxy 경유)
-    const res = await fetch("/anthropic/v1/messages", {
+    const res = await fetch("/api/anthropic/v1/messages", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -187,16 +379,47 @@ export function NoteDetailPage({
   const handleGenerateSummary = useCallback(async () => {
     if (!note) return;
     const { apiKey } = loadProviderKey();
-    if (!apiKey) return;
+    if (!apiKey) {
+      setAlert({
+        title: "API 키가 필요해요",
+        message: "설정에서 Claude API Key를 먼저 입력해 주세요.",
+      });
+      return;
+    }
     const source = note.rawText || markdown;
-    if (!source.trim()) return;
+    const canUseVision =
+      !!note.originalDataUrl && (note.mimeType?.startsWith("image/") ?? false);
+    if (!source.trim() && !canUseVision) {
+      setAlert({
+        title: "요약할 내용이 없어요",
+        message: "OCR 결과가 없고 원본 이미지도 저장되지 않았습니다.",
+      });
+      return;
+    }
     setGeneratingSummary(true);
     setLlmError("");
     try {
-      const result = await generateSummaryDirect(source, apiKey);
-      if (result.ok && result.text) {
+      // 텍스트가 충분하면 텍스트 기반, 없으면 Vision API 직접 사용
+      const result =
+        source.trim().length > 20
+          ? await generateSummaryDirect(source, apiKey)
+          : await callClaudeVision(note.originalDataUrl!, apiKey, "summary");
+      if (result.ok && result.text && !looksLikeRefusal(result.text)) {
         setSummary(result.text);
         updateNote(note.id, { summary: result.text });
+      } else if (result.ok && result.text) {
+        // 거부 응답 — 한 번 더 강하게 재시도
+        console.warn("[summary] 거부 감지, 재시도", result.text);
+        const retry = await generateSummaryDirect(
+          "(반드시 한국어 평문 한 문장으로만 답하세요. 거부 금지.)\n\n" + source,
+          apiKey,
+        );
+        const finalText =
+          retry.ok && retry.text && !looksLikeRefusal(retry.text)
+            ? retry.text
+            : "내용 일부를 인식했으나 자동 요약이 어려워 원본 텍스트를 확인해 주세요.";
+        setSummary(finalText);
+        updateNote(note.id, { summary: finalText });
       } else {
         console.error("[summary]", result.error);
         setLlmError(result.error || "요약 생성에 실패했습니다.");
@@ -212,7 +435,7 @@ export function NoteDetailPage({
   // ── AI 변환내용 정리 ──
   const handleRefineMarkdown = useCallback(async () => {
     if (!note) return;
-    const { provider, apiKey } = loadProviderKey();
+    const { apiKey } = loadProviderKey();
     if (!apiKey) {
       setAlert({
         title: "API 키가 필요해요",
@@ -221,29 +444,43 @@ export function NoteDetailPage({
       return;
     }
     const source = note.rawText || markdown;
-    if (!source.trim()) {
+    const canUseVision =
+      !!note.originalDataUrl && (note.mimeType?.startsWith("image/") ?? false);
+    if (!source.trim() && !canUseVision) {
       setAlert({
         title: "정리할 내용이 없어요",
-        message: "OCR 결과나 본문이 비어 있습니다.",
+        message: "OCR 결과가 없고 원본 이미지도 저장되지 않았습니다.",
       });
       return;
     }
     setRefiningMarkdown(true);
     setLlmError("");
     try {
-      const result = await refineText({
-        provider,
-        apiKey,
-        model: DEFAULT_MODELS[provider],
-        rawText: source,
-        fileName: note.fileName || note.title,
-      });
-      if (result.success) {
-        setMarkdown(result.markdown);
-        // DB에 즉시 영속 저장 (자동 정리 결과는 dirty로 두지 않음)
-        updateNote(note.id, { markdown: result.markdown });
-        // note state도 동기화하여 dirty 비교가 정확하게 동작하도록
-        setNote((prev) => (prev ? { ...prev, markdown: result.markdown } : prev));
+      const result =
+        source.trim().length > 20
+          ? await refineMarkdownDirect(source, note.fileName || note.title, apiKey)
+          : await callClaudeVision(note.originalDataUrl!, apiKey, "refine");
+      if (result.ok && result.text) {
+        // 영어 응답 감지 — 알파벳 비율이 50% 이상이면 거부
+        const alphaRatio =
+          (result.text.match(/[A-Za-z]/g) || []).length / result.text.length;
+        if (alphaRatio > 0.5) {
+          console.warn("[refine] 영어 응답 감지, 재시도");
+          const retry = await refineMarkdownDirect(
+            "(반드시 한국어로만 응답하세요. 영어 사용 금지.)\n\n" + source,
+            note.fileName || note.title,
+            apiKey,
+          );
+          const finalText = retry.ok && retry.text ? retry.text : result.text;
+          setMarkdown(finalText);
+          updateNote(note.id, { markdown: finalText });
+          if (finalText) setNote((prev) => (prev ? { ...prev, markdown: finalText } : prev));
+        } else {
+          const t = result.text;
+          setMarkdown(t);
+          updateNote(note.id, { markdown: t });
+          setNote((prev) => (prev ? { ...prev, markdown: t } : prev));
+        }
       } else {
         console.error("[refine]", result.error);
         setLlmError(result.error || "AI 정리에 실패했습니다.");
@@ -256,30 +493,15 @@ export function NoteDetailPage({
     }
   }, [note, markdown]);
 
-  // 노트 진입 시 요약 자동 생성 (이미 있으면 패스)
+  // 노트 진입 시: 요약/변환내용은 처음 한 번만 자동 생성. 이미 저장돼 있으면 절대 재실행 안 함.
   useEffect(() => {
     if (!note) return;
-    const oldSummary = note.summary || "";
-    const looksOld =
-      oldSummary.length > 500 ||
-      /^[A-Za-z\s]/.test(oldSummary) ||
-      oldSummary.includes("##") ||
-      oldSummary.includes("**") ||
-      /OCR|garbled|corrupted/i.test(oldSummary);
-    if (oldSummary && !looksOld) return;
-    if (!note.rawText?.trim()) return;
     if (!hasApiKey()) return;
-    void handleGenerateSummary();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [note?.id]);
-
-  // 노트 진입 시 변환 내용 자동 정리 (이미 있으면 패스)
-  useEffect(() => {
-    if (!note) return;
-    if (note.markdown?.trim()) return; // 이미 변환내용 있음
     if (!note.rawText?.trim()) return;
-    if (!hasApiKey()) return;
-    void handleRefineMarkdown();
+    // 이미 요약/변환내용이 저장돼 있으면 그대로 유지 (자동 재실행 금지)
+    if (note.summary && note.markdown) return;
+    if (!note.summary) void handleGenerateSummary();
+    if (!note.markdown) void handleRefineMarkdown();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [note?.id]);
 
@@ -319,8 +541,10 @@ export function NoteDetailPage({
               type="button"
               className={styles.viewOriginalBtn}
               onClick={() => setShowOriginal(true)}
+              aria-label="원본 보기"
+              title="원본 보기"
             >
-              👁 원본 보기
+              👁<span className={styles.viewOriginalLabel}> 원본 보기</span>
             </button>
           )}
           <button
@@ -408,7 +632,17 @@ export function NoteDetailPage({
 
         {/* ── 요약 카드 ── */}
         <section className={styles.summaryCard}>
-          <h2 className={styles.sectionTitle}>✨ 요약</h2>
+          <div className={styles.cardHeader}>
+            <h2 className={styles.sectionTitle}>✨ 요약</h2>
+            <button
+              type="button"
+              className={styles.smallBtn}
+              onClick={handleGenerateSummary}
+              disabled={generatingSummary}
+            >
+              {generatingSummary ? "생성중..." : "🔄 다시 생성"}
+            </button>
+          </div>
           {generatingSummary ? (
             <div className={styles.loadingWrap}>
               <div className={styles.loadingLabel}>✨ AI가 요약을 생성하는 중...</div>

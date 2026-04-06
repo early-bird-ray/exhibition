@@ -33,10 +33,15 @@ export async function extractImageText(
 export async function extractPdfText(
   file: File | Blob,
   onProgress?: (progress: number) => void,
+  shouldCancel?: () => boolean,
 ): Promise<string> {
-  return extractPdfTextImpl(file, (info) => {
-    if (onProgress) onProgress(info.current / info.total);
-  });
+  return extractPdfTextImpl(
+    file,
+    (info) => {
+      if (onProgress) onProgress(info.current / info.total);
+    },
+    shouldCancel,
+  );
 }
 
 /**
@@ -46,9 +51,10 @@ export async function extractText(
   file: File,
   ext: string,
   onProgress?: (progress: number) => void,
+  shouldCancel?: () => boolean,
 ): Promise<{ text: string; ocrDone: boolean }> {
   if (isPdfFile(ext)) {
-    const text = await extractPdfText(file, onProgress);
+    const text = await extractPdfText(file, onProgress, shouldCancel);
     const hasRealText = !!text && !text.startsWith("[PDF]");
     return { text, ocrDone: hasRealText };
   }

@@ -75,7 +75,13 @@ export function NotesPage() {
     confirmLabel?: string;
   } | null>(null);
 
-  const [processing, setProcessing] = useState<{ name: string; progress: number } | null>(null);
+  const [processing, setProcessing] = useState<{
+    name: string;
+    progress: number;
+    index?: number;
+    total?: number;
+  } | null>(null);
+  const cancelRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dirInputRef = useRef<HTMLInputElement>(null);
 
@@ -134,10 +140,14 @@ export function NotesPage() {
   // ─── 파일 처리 (선택한 보관함에 OCR 후 노트 생성) ───
   const processFilesIntoFolder = useCallback(
     async (files: File[], folderId: string) => {
-      for (const file of files) {
-        if (!isSupportedFile(file.name)) continue;
+      cancelRef.current = false;
+      const supported = files.filter((f) => isSupportedFile(f.name));
+      const total = supported.length;
+      for (let i = 0; i < supported.length; i++) {
+        if (cancelRef.current) break;
+        const file = supported[i];
         const ext = "." + (file.name.split(".").pop() || "").toLowerCase();
-        setProcessing({ name: file.name, progress: 0 });
+        setProcessing({ name: file.name, progress: 0, index: i + 1, total });
 
         let dataUrl = "";
         try {
@@ -152,8 +162,17 @@ export function NotesPage() {
         let extractedText = "";
         let ocrDone = false;
         try {
-          const result = await extractText(file, ext, (p) =>
-            setProcessing({ name: file.name, progress: Math.round(p * 100) }),
+          const result = await extractText(
+            file,
+            ext,
+            (p) =>
+              setProcessing({
+                name: file.name,
+                progress: Math.round(p * 100),
+                index: i + 1,
+                total,
+              }),
+            () => cancelRef.current,
           );
           extractedText = result.text;
           ocrDone = result.ocrDone;
@@ -220,8 +239,10 @@ export function NotesPage() {
   // ─── 카메라 촬영 결과 ───
   const handleCameraCapture = (file: File) => {
     setShowCamera(false);
-    // 현재 선택된 보관함 그대로 사용. 없으면 미지정.
-    void processFilesIntoFolder([file], selectedFolderId || "");
+    // 모달 unmount 직후 처리되도록 다음 tick에 실행
+    setTimeout(() => {
+      void processFilesIntoFolder([file], selectedFolderId || "");
+    }, 0);
   };
 
   const handleDeleteFolder = () => {
@@ -415,7 +436,23 @@ export function NotesPage() {
 
       {processing && (
         <div className={styles.processingBar}>
-          <span>📄 {processing.name} 처리 중...</span>
+          <div className={styles.processingHeader}>
+            <span>
+              {processing.total && processing.total > 1 && (
+                <strong>[{processing.index}/{processing.total}] </strong>
+              )}
+              📄 {processing.name} 처리 중...
+            </span>
+            <button
+              type="button"
+              className={styles.cancelBtn}
+              onClick={() => {
+                cancelRef.current = true;
+              }}
+            >
+              ⏹ 중지
+            </button>
+          </div>
           <div className={styles.progressBar}>
             <div
               className={styles.progressFill}

@@ -31,6 +31,7 @@ export function AddMenuModal({ onUploadFolder, onUploadFile, onClose }: AddMenuM
             <div className={styles.optionIcon}>📁</div>
             <div className={styles.optionLabel}>폴더 업로드</div>
             <div className={styles.optionDesc}>내 기기의 폴더 안 파일을 한 번에 가져오기</div>
+            <div className={styles.optionNote}>* 보관함으로 생성됩니다</div>
           </button>
 
           <button type="button" className={styles.option} onClick={onUploadFile}>
