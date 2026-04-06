@@ -1,0 +1,107 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-3);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--ea-space-3);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ea-space-2);
+}
+
+.providerTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--ea-space-2);
+  border-radius: 6px;
+  font: var(--ea-text-caption);
+  font-weight: 600;
+  color: var(--ea-color-primary);
+  background: rgba(37, 99, 235, 0.1);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+}
+
+.inputWrap {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--ea-border-default);
+  border-radius: var(--ea-radius-input);
+  background: var(--ea-bg-panel);
+  min-height: var(--ea-control-min-h);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.inputWrap:focus-within {
+  border-color: var(--ea-color-primary);
+  box-shadow: 0 0 0 1px var(--ea-color-primary);
+}
+
+.inputWrap.loading {
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: var(--ea-space-3) var(--ea-space-4);
+  min-height: 42px;
+}
+
+.input::placeholder {
+  color: var(--ea-text-tertiary);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ea-control-min-h);
+  padding: 0 var(--ea-space-5);
+  border-radius: var(--ea-radius-button);
+  border: 1px solid var(--ea-border-default);
+  background: var(--ea-bg-panel);
+  color: var(--ea-text-secondary);
+  font: var(--ea-text-label);
+}
+
+.btn:hover {
+  background: var(--ea-bg-subtle);
+  border-color: var(--ea-border-strong);
+}
+
+.btnPrimary {
+  background: var(--ea-color-primary);
+  border-color: var(--ea-color-primary);
+  color: #fff;
+}
+
+.btnPrimary:hover {
+  filter: brightness(1.05);
+}
+
+.btnPrimary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.meta {
+  font: var(--ea-text-caption);
+  color: var(--ea-text-tertiary);
+}
+
+.noResult {
+  color: var(--ea-color-error);
+}

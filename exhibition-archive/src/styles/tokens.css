@@ -1,0 +1,65 @@
+/**
+ * 전시 자료 아카이브 — 디자인 토큰 (디자인.md 기준)
+ */
+:root {
+  /* Primary */
+  --ea-color-primary: #2563eb;
+
+  /* Background */
+  --ea-bg-app: #f8fafc;
+  --ea-bg-panel: #ffffff;
+  --ea-bg-subtle: #f1f5f9;
+
+  /* Text */
+  --ea-text-primary: #0f172a;
+  --ea-text-secondary: #334155;
+  --ea-text-tertiary: #64748b;
+  --ea-text-disabled: #94a3b8;
+
+  /* Border */
+  --ea-border-default: #e2e8f0;
+  --ea-border-strong: #cbd5e1;
+
+  /* Semantic */
+  --ea-color-success: #16a34a;
+  --ea-color-warning: #d97706;
+  --ea-color-error: #dc2626;
+  --ea-color-info: #0284c7;
+
+  /* Spacing */
+  --ea-space-1: 4px;
+  --ea-space-2: 8px;
+  --ea-space-3: 12px;
+  --ea-space-4: 16px;
+  --ea-space-5: 20px;
+  --ea-space-6: 24px;
+  --ea-space-8: 32px;
+
+  /* Radius */
+  --ea-radius-input: 10px;
+  --ea-radius-button: 10px;
+  --ea-radius-card: 14px;
+  --ea-radius-modal: 16px;
+
+  /* Shadow (약하게) */
+  --ea-shadow-panel: 0 2px 8px rgba(15, 23, 42, 0.06);
+
+  /* Typography scale */
+  --ea-font-sans: "Pretendard", "Inter", "SUIT", system-ui, sans-serif;
+  --ea-font-mono: ui-monospace, "Cascadia Code", "Consolas", monospace;
+
+  --ea-text-page-title: 700 28px/1.4 var(--ea-font-sans);
+  --ea-text-section-title: 700 22px/1.4 var(--ea-font-sans);
+  --ea-text-section: var(--ea-text-section-title);
+  --ea-text-card-title: 600 18px/1.45 var(--ea-font-sans);
+  --ea-text-body-1: 400 16px/1.6 var(--ea-font-sans);
+  --ea-text-body-2: 400 14px/1.55 var(--ea-font-sans);
+  --ea-text-label: 600 13px/1.4 var(--ea-font-sans);
+  --ea-text-caption: 500 12px/1.45 var(--ea-font-sans);
+  --ea-text-code: 400 12px/1.45 var(--ea-font-mono);
+
+  /* Layout */
+  --ea-sidebar-width: 240px;
+  --ea-detail-width: 400px;
+  --ea-control-min-h: 44px;
+}

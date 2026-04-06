@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-electron/
+.vite/
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.local
+저장소/
+exhibition-archive/저장소/

@@ -1,0 +1,107 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-3);
+  padding: var(--ea-space-4);
+  border-radius: var(--ea-radius-card);
+  border: 1px solid var(--ea-border-default);
+  background: var(--ea-bg-panel);
+  box-shadow: var(--ea-shadow-panel);
+  transition: border-color 0.15s;
+}
+
+.card:hover {
+  border-color: var(--ea-border-strong);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ea-space-3);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ea-space-2);
+}
+
+.title {
+  margin: 0;
+  font: var(--ea-text-card-title);
+  color: var(--ea-text-primary);
+}
+
+.score {
+  font: var(--ea-text-caption);
+  color: var(--ea-text-tertiary);
+  white-space: nowrap;
+}
+
+.body {
+  margin: 0;
+  font: var(--ea-text-body-2);
+  color: var(--ea-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.body :global(mark) {
+  background: rgba(250, 204, 21, 0.45);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ea-space-3);
+  font: var(--ea-text-caption);
+  color: var(--ea-text-tertiary);
+}
+
+.sep::before {
+  content: "·";
+  margin: 0 var(--ea-space-1);
+}
+
+.linkBtn {
+  margin-left: auto;
+  padding: var(--ea-space-2) var(--ea-space-3);
+  min-height: 36px;
+  border-radius: var(--ea-radius-button);
+  border: 1px solid var(--ea-color-primary);
+  background: transparent;
+  color: var(--ea-color-primary);
+  font: var(--ea-text-label);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.linkBtn:hover {
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.linkBtnSecondary {
+  padding: var(--ea-space-2) var(--ea-space-3);
+  min-height: 36px;
+  border-radius: var(--ea-radius-button);
+  border: 1px solid var(--ea-border-default);
+  background: var(--ea-bg-panel);
+  color: var(--ea-text-secondary);
+  font: var(--ea-text-label);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.linkBtnSecondary:hover {
+  border-color: var(--ea-color-primary);
+  color: var(--ea-color-primary);
+  background: rgba(37, 99, 235, 0.04);
+}

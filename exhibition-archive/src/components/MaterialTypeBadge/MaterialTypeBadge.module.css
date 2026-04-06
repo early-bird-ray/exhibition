@@ -1,0 +1,34 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--ea-space-2);
+  border-radius: 6px;
+  font: var(--ea-text-caption);
+  font-weight: 600;
+  border: 1px solid var(--ea-border-default);
+  background: var(--ea-bg-subtle);
+  color: var(--ea-text-secondary);
+}
+
+.business_card {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+}
+
+.brochure {
+  border-color: #7dd3fc;
+  background: rgba(14, 165, 233, 0.12);
+  color: #0369a1;
+}
+
+.memo {
+  border-color: #fcd34d;
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+}
+
+.pdf {
+  border-color: #fca5a5;
+  background: rgba(239, 68, 68, 0.08);
+  color: #b91c1c;
+}

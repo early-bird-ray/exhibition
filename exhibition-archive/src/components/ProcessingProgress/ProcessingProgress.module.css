@@ -1,0 +1,70 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ea-space-3);
+  padding: var(--ea-space-4);
+  border-radius: var(--ea-radius-card);
+  border: 1px solid var(--ea-border-default);
+  background: var(--ea-bg-panel);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ea-space-2);
+  font: var(--ea-text-body-2);
+  color: var(--ea-text-secondary);
+}
+
+.file {
+  margin: 0;
+  font: var(--ea-text-body-2);
+  color: var(--ea-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barTrack {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ea-bg-subtle);
+  overflow: hidden;
+  border: 1px solid var(--ea-border-default);
+}
+
+.barFill {
+  height: 100%;
+  background: var(--ea-color-primary);
+  transition: width 0.2s ease;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ea-space-3);
+  align-items: center;
+  font: var(--ea-text-caption);
+  color: var(--ea-text-tertiary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ea-space-2);
+}
+
+.btn {
+  min-height: 40px;
+  padding: 0 var(--ea-space-4);
+  border-radius: var(--ea-radius-button);
+  border: 1px solid var(--ea-border-default);
+  background: var(--ea-bg-panel);
+  font: var(--ea-text-label);
+}
+
+.btnDanger {
+  border-color: rgba(220, 38, 38, 0.4);
+  color: var(--ea-color-error);
+}
