@@ -149,3 +149,14 @@
   margin: 0;
   text-align: right;
 }
+
+.privacyNote {
+  margin: 0 0 8px 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #475569;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+}

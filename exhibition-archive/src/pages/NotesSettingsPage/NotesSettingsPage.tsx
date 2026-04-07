@@ -64,6 +64,9 @@ export function NotesSettingsPage({ onClose }: NotesSettingsPageProps) {
           </p>
 
           <label className={styles.label}>API Key</label>
+          <p className={styles.privacyNote}>
+            🔒 입력한 API Key는 내 기기에만 저장됩니다.
+          </p>
           <input
             type="password"
             className={styles.input}
