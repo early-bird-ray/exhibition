@@ -133,6 +133,9 @@ export function ApiSettingsForm({
           <label className={styles.label} htmlFor={`k-${provider}`}>
             API Key
           </label>
+          <p className={styles.privacyNote}>
+            🔒 입력한 API Key는 내 기기에만 저장됩니다.
+          </p>
           <div className={styles.keyInputRow}>
             <input
               id={`k-${provider}`}

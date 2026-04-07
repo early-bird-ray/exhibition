@@ -20,9 +20,12 @@ export default async function handler(req: Request): Promise<Response> {
   }
 
   const url = new URL(req.url);
-  // /api/anthropic/v1/messages → /v1/messages
-  const upstreamPath = url.pathname.replace(/^\/api\/anthropic/, "");
-  const upstreamUrl = "https://api.anthropic.com" + upstreamPath + url.search;
+  // rewrite: /api/anthropic/v1/messages → /api/anthropic?path=v1/messages
+  const subPath = url.searchParams.get("path") || "";
+  url.searchParams.delete("path");
+  const qs = url.searchParams.toString();
+  const upstreamUrl =
+    "https://api.anthropic.com/" + subPath + (qs ? "?" + qs : "");
 
   // 클라이언트 헤더 복사 + 필수 헤더 보장
   const fwdHeaders = new Headers();

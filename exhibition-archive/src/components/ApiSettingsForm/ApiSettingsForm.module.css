@@ -293,3 +293,14 @@
 .suggestBtn:hover {
   opacity: 0.85;
 }
+
+.privacyNote {
+  margin: 0 0 8px 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ea-color-text-secondary, #475569);
+  background: var(--ea-color-info-bg, #eff6ff);
+  border: 1px solid var(--ea-color-info-border, #bfdbfe);
+  border-radius: 8px;
+}
